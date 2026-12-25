@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Study Salt — スタディソルト</title>
-<meta name="description" content="塩の結晶のように知識を結晶化する、インタラクティブな学習アプリ。フラッシュカード・4択クイズ・入力クイズ・ポモドーロタイマー。">
+<meta name="description" content="塩の結晶のように知識を結晶化する、インタラクティブな学習アプリ。フラッシュカード・4択クイズ・入力クイズ・マッチング・今日のチャレンジ・苦手復習・ポモドーロタイマー。">
 <meta name="theme-color" content="#0ea5e9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5 L88 50 L50 95 L12 50 Z' fill='%23f8fafc' stroke='%230ea5e9' stroke-width='6'/%3E%3C/svg%3E">
 <style>
@@ -141,12 +141,40 @@ kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--text);color:var(--bg);
   padding:12px 20px;border-radius:999px;font-weight:900;box-shadow:var(--shadow);transition:transform .35s ease;z-index:20;max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
+/* matching */
+.match-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:16px 0}
+.match-card{min-height:104px;border-radius:16px;border:2px solid var(--border);background:var(--panel2);color:var(--text);
+  box-shadow:none;padding:12px;font-size:16px;line-height:1.45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  transition:transform .25s ease,background .25s,border-color .25s;word-break:break-word}
+.match-card .kind{font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--muted)}
+.match-card:not(.flipped):not(.matched){background:linear-gradient(150deg,#e0f2fe,#fff7ed);color:var(--accent);font-size:30px}
+html[data-theme="dark"] .match-card:not(.flipped):not(.matched){background:linear-gradient(150deg,#123650,#2b2110)}
+.match-card.flipped{border-color:var(--accent);transform:scale(1.02)}
+.match-card.matched{background:rgba(5,150,105,.16);border-color:var(--ok);cursor:default;animation:pop .45s ease}
+.match-card.wrong{border-color:var(--ng);animation:shake .45s ease}
+/* daily / weak / import */
+.done-banner{background:rgba(5,150,105,.13);border:1px solid var(--ok);border-radius:16px;padding:14px 16px;line-height:1.7;margin-bottom:14px}
+.weak-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:9px}
+.weak-list li{background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:11px 14px;line-height:1.55}
+.io-box{border-top:1px dashed var(--border);margin-top:24px;padding-top:18px}
+.io-box textarea{min-height:92px;resize:vertical;margin-top:10px}
+input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
+/* confetti */
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti-piece{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;opacity:0;
+  animation:confetti-fall var(--dur,2.6s) cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes confetti-fall{
+  0%{opacity:1;transform:translate3d(0,0,0) rotate(0)}
+  100%{opacity:0;transform:translate3d(var(--drift,0px),105vh,0) rotate(var(--spin,720deg))}
+}
 @media (max-width:640px){
   .status{grid-template-columns:repeat(2,1fr)}
   .choices{grid-template-columns:1fr}
   .form-grid{grid-template-columns:1fr}
   .card{padding:16px}
   .flash-card{min-height:230px}
+  .match-grid{grid-template-columns:repeat(3,1fr)}
+  .match-card{min-height:92px;font-size:14px;padding:9px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -175,6 +203,9 @@ kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:
       <button type="button" role="tab" data-mode="flash" aria-selected="true">🃏 フラッシュカード</button>
       <button type="button" role="tab" data-mode="quiz" aria-selected="false">🎯 4択クイズ</button>
       <button type="button" role="tab" data-mode="typing" aria-selected="false">⌨️ 入力クイズ</button>
+      <button type="button" role="tab" data-mode="match" aria-selected="false">🧩 マッチング</button>
+      <button type="button" role="tab" data-mode="daily" aria-selected="false">📅 今日のチャレンジ</button>
+      <button type="button" role="tab" data-mode="weak" aria-selected="false">🩹 苦手復習 <span id="weakCountNav"></span></button>
       <button type="button" role="tab" data-mode="add" aria-selected="false">➕ カード追加</button>
       <button type="button" role="tab" data-mode="timer" aria-selected="false">🍅 タイマー</button>
       <button type="button" role="tab" data-mode="stats" aria-selected="false">📊 統計</button>
@@ -262,6 +293,60 @@ kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:
   </div>
 </section>
 
+<!-- マッチング -->
+<section class="card panel" id="panel-match" aria-label="マッチングゲーム" hidden>
+  <h2>🧩 マッチングゲーム</h2>
+  <p class="desc">問題カードと答えカードのペアを6組当てましょう。カテゴリ連動です。少ない手数・速いクリアほどXPボーナス！</p>
+  <div class="meta"><span>⏱ <b id="matchTime">0:00</b></span><span>手数 <b id="matchMoves">0</b></span><span>ペア <b id="matchPairs">0 / 6</b></span></div>
+  <div class="progress" role="progressbar" aria-label="マッチング進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="matchProgress"><i></i></div>
+  <div class="match-grid" id="matchGrid"></div>
+  <div class="feedback" id="matchFeedback" role="status"></div>
+  <div class="row" style="margin-top:16px"><button type="button" class="primary" id="matchRestart">🔀 新しいゲーム</button></div>
+</section>
+
+<!-- 今日のチャレンジ -->
+<section class="card panel" id="panel-daily" aria-label="今日のチャレンジ" hidden>
+  <h2>📅 今日のチャレンジ</h2>
+  <p class="desc">日付シードで、今日はみんな同じ5問。毎日0時に新しい問題になります。初回完了でボーナスXP！</p>
+  <div class="done-banner" id="dailyStatus" role="status"></div>
+  <div id="dailyMain" hidden>
+    <div class="meta"><span id="dailyPos"></span><span>スコア <b id="dailyScore">0</b></span></div>
+    <div class="progress" role="progressbar" aria-label="今日のチャレンジ進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dailyProgress"><i></i></div>
+    <span class="chip" id="dailyCat"></span>
+    <div class="quiz-q" id="dailyQ"></div>
+    <div class="choices" id="dailyChoices"></div>
+    <div class="feedback" id="dailyFeedback" role="status"></div>
+    <div class="row" style="margin-top:16px"><button type="button" class="primary" id="dailyNext" hidden>次の問題 →</button></div>
+  </div>
+  <div class="row"><button type="button" class="primary" id="dailyStart">今日の5問に挑戦</button></div>
+</section>
+
+<!-- 苦手復習 -->
+<section class="card panel" id="panel-weak" aria-label="苦手復習" hidden>
+  <h2>🩹 苦手復習</h2>
+  <p class="desc">クイズ・入力クイズ・今日のチャレンジで間違えた問題がここに集まります。正解すると苦手リストから外れます。</p>
+  <div id="weakHome">
+    <p class="desc" id="weakSummary"></p>
+    <ul class="weak-list" id="weakList"></ul>
+    <div class="row">
+      <button type="button" class="primary" id="weakStart">苦手だけ出題する</button>
+      <button type="button" class="ghost" id="weakClear">苦手リストを空にする</button>
+    </div>
+  </div>
+  <div id="weakMain" hidden>
+    <div class="meta"><span id="weakPos"></span><span>克服 <b id="weakScore">0</b></span></div>
+    <div class="progress" role="progressbar" aria-label="苦手復習進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="weakProgress"><i></i></div>
+    <span class="chip" id="weakCat"></span>
+    <div class="quiz-q" id="weakQ"></div>
+    <div class="choices" id="weakChoices"></div>
+    <div class="feedback" id="weakFeedback" role="status"></div>
+    <div class="row" style="margin-top:16px">
+      <button type="button" class="primary" id="weakNext" hidden>次の問題 →</button>
+      <button type="button" class="ghost" id="weakQuit">一覧に戻る</button>
+    </div>
+  </div>
+</section>
+
 <!-- カード追加 -->
 <section class="card panel" id="panel-add" aria-label="カード追加" hidden>
   <h2>➕ マイカードを追加</h2>
@@ -279,6 +364,19 @@ kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:
   <h3 style="margin:22px 0 4px">マイカード一覧（<span id="customCount">0</span>枚）</h3>
   <ul class="custom-list" id="customList"></ul>
   <p class="desc" id="customEmpty">まだカードがありません。最初の1枚を作ってみましょう。</p>
+  <div class="io-box">
+    <h3 style="margin:0 0 6px">💾 エクスポート / インポート</h3>
+    <p class="desc">マイカードをJSONで保存・復元できます。形式: <code>[{"q":"問題","a":"答え","cat":"英語","exp":"解説"}]</code>（<code>{"cards":[...]}</code> でも可）。同じ問題＋答えの重複は自動でスキップします。</p>
+    <div class="row">
+      <button type="button" class="ghost" id="exportBtn">⬇ JSONをダウンロード</button>
+      <label for="importFile" style="margin:0">ファイルから取り込む</label>
+      <input type="file" id="importFile" accept=".json,application/json">
+    </div>
+    <label for="importText" style="margin-top:14px">またはJSONテキストを貼り付け</label>
+    <textarea id="importText" placeholder='[{"q":"「塩」の英語は？","a":"salt","cat":"英語","exp":""}]'></textarea>
+    <div class="row" style="margin-top:12px"><button type="button" class="primary" id="importTextBtn">テキストから取り込む</button></div>
+    <div class="hintbox" id="importMsg" role="status"></div>
+  </div>
 </section>
 
 <!-- タイマー -->
@@ -314,6 +412,7 @@ kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:
 </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="confetti" aria-hidden="true"></div>
 
 <script>
 (() => {
@@ -410,17 +509,25 @@ let mode = "flash";
 const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const todayKey = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
+function mineCards() {
+  return custom.map((c, i) => ({ id: "custom-" + i, cat: "マイカード", subCat: c.cat, q: c.q, a: c.a, choices: null, exp: c.exp || "", hint: "答えは " + [...c.a].length + " 文字", custom: true }));
+}
 function pool() {
   const cat = $("catSel").value;
-  const mine = custom.map((c, i) => ({ id: "custom-" + i, cat: "マイカード", subCat: c.cat, q: c.q, a: c.a, choices: null, exp: c.exp || "", hint: "答えは " + [...c.a].length + " 文字", custom: true }));
-  if (cat === "マイカード") return mine;
-  if (cat === "all") return [...BUILTIN, ...mine];
+  if (cat === "マイカード") return mineCards();
+  if (cat === "all") return [...BUILTIN, ...mineCards()];
   return BUILTIN.filter((x) => x.cat === cat);
 }
-function choicesFor(item) {
-  if (item.choices) return shuffle(item.choices);
-  const others = shuffle([...BUILTIN.map((x) => x.a), ...custom.map((x) => x.a)].filter((a) => a !== item.a));
-  return shuffle([item.a, ...others.slice(0, 3)]);
+function seededShuffle(arr, rng) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function choicesFor(item, rng) {
+  const sh = rng ? (a) => seededShuffle(a, rng) : shuffle;
+  if (item.choices) return sh(item.choices);
+  const others = sh([...BUILTIN.map((x) => x.a), ...custom.map((x) => x.a)].filter((a) => a !== item.a));
+  return sh([item.a, ...others.slice(0, 3)]);
 }
 
 /* ===== 音・トースト ===== */
@@ -444,6 +551,53 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
+/* ===== 紙吹雪 ===== */
+function confetti(n = 90) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = $("confetti");
+  const colors = ["#38bdf8", "#f59e0b", "#34d399", "#fb7185", "#a78bfa", "#fde047"];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("i");
+    el.className = "confetti-piece";
+    el.style.left = Math.random() * 100 + "vw";
+    el.style.background = colors[i % colors.length];
+    el.style.setProperty("--drift", (Math.random() * 240 - 120) + "px");
+    el.style.setProperty("--spin", (360 + Math.random() * 720) + "deg");
+    el.style.setProperty("--dur", (2 + Math.random() * 1.4) + "s");
+    el.style.animationDelay = (Math.random() * 0.35) + "s";
+    if (i % 3 === 0) el.style.borderRadius = "50%";
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+  }
+}
+
+/* ===== 苦手リスト ===== */
+let weak = store.get("weak", []);
+const weakKey = (item) => item.q + "\u0000" + item.a;
+function saveWeak() { store.set("weak", weak); renderWeakHome(); }
+function markWeak(item, correct) {
+  if (!item) return;
+  const k = weakKey(item);
+  if (correct) {
+    if (weak.some((w) => weakKey(w) === k)) { weak = weak.filter((w) => weakKey(w) !== k); saveWeak(); }
+  } else if (!weak.some((w) => weakKey(w) === k)) {
+    weak.push({ id: item.id, cat: item.cat, subCat: item.subCat || "", q: item.q, a: item.a,
+      choices: item.choices || null, exp: item.exp || "", hint: item.hint || "", custom: !!item.custom });
+    saveWeak();
+  }
+}
+function renderWeakHome() {
+  const n = weak.length;
+  $("weakCountNav").textContent = n ? "(" + n + ")" : "";
+  $("weakSummary").textContent = n
+    ? "苦手が " + n + " 問あります。1問ずつ克服していきましょう。"
+    : "苦手はまだありません 🎉 クイズで間違えると、ここに自動で集まります。";
+  $("weakStart").disabled = n === 0;
+  $("weakClear").disabled = n === 0;
+  $("weakList").innerHTML = weak.map((w) =>
+    '<li><span class="chip">' + escapeHtml(w.custom ? "マイカード" : w.cat) + "</span> <b>" + escapeHtml(w.q) + "</b><br>答え: " + escapeHtml(w.a) + "</li>").join("");
+}
+
 /* ===== XP・統計・バッジ ===== */
 const levelOf = (xp) => Math.floor(Math.sqrt(xp / 100)) + 1;
 const xpForLevel = (lv) => (lv - 1) * (lv - 1) * 100;
@@ -451,7 +605,7 @@ function gainXp(n) {
   const before = levelOf(stats.xp);
   stats.xp += n; store.set("stats", stats);
   const after = levelOf(stats.xp);
-  if (after > before) { toast("🎉 レベルアップ！ Lv." + after); beep(880, .15, "triangle", .06); beep(1320, .2, "triangle", .06, .12); }
+  if (after > before) { toast("🎉 レベルアップ！ Lv." + after); confetti(110); beep(880, .15, "triangle", .06); beep(1320, .2, "triangle", .06, .12); }
   renderStatus();
 }
 function recordAnswer(correct) {
@@ -490,6 +644,9 @@ const BADGES = [
   ["👑 Lv.5到達", () => levelOf(stats.xp) >= 5],
   ["📅 3日連続", () => streak() >= 3],
   ["✏️ マイカード作成", () => custom.length >= 1],
+  ["🧩 マッチングクリア", () => (stats.matchClears || 0) >= 1],
+  ["📅 デイリー完了", () => (stats.dailyDone || 0) >= 1],
+  ["🏅 デイリー5日", () => (stats.dailyDone || 0) >= 5],
 ];
 function renderStats() {
   const rate = stats.totalAnswered ? Math.round(stats.totalCorrect / stats.totalAnswered * 100) : 0;
@@ -593,7 +750,7 @@ function answerQuiz(btn, chosen) {
     if (b.lastChild.textContent === item.a) b.classList.add("correct");
     else if (b === btn) b.classList.add("wrong");
   });
-  recordAnswer(correct);
+  recordAnswer(correct); markWeak(item, correct);
   const fb = $("quizFeedback");
   if (correct) {
     combo++; quizScoreN++;
@@ -625,6 +782,7 @@ function showQuizResult() {
     ? "<h3>📝 復習リスト</h3><ul>" + quizWrong.map((w) => "<li><b>" + escapeHtml(w.q) + "</b><br>答え: " + escapeHtml(w.a) + (w.exp ? " — " + escapeHtml(w.exp) : "") + "</li>").join("") + "</ul>"
     : "<p>間違えた問題はありません 🎉</p>";
   beep(784, .15, "triangle", .06); beep(1046, .2, "triangle", .06, .14);
+  if (quizDeck.length && quizScoreN === quizDeck.length) confetti(130);
 }
 $("quizNext").addEventListener("click", () => { quizIdx++; renderQuiz(); });
 $("quizRestart").addEventListener("click", quizReset);
@@ -659,7 +817,7 @@ function checkTyping(reveal) {
   const item = typeDeck[typeIdx]; if (!item) return;
   const correct = !reveal && normalize($("typeInput").value) === normalize(item.a);
   typeLocked = true; $("typeInput").disabled = true;
-  recordAnswer(correct);
+  recordAnswer(correct); markWeak(item, correct);
   const fb = $("typeFeedback");
   if (correct) {
     typeScoreN++; gainXp(15); sndGood();
@@ -721,6 +879,299 @@ $("addForm").addEventListener("submit", (e) => {
   toast("◆ カードを追加しました！"); sndGood();
 });
 
+
+/* ===== マッチングゲーム ===== */
+let matchCards = [], matchOpen = [], matchDone = 0, matchMovesN = 0, matchLock = false;
+let matchStartAt = 0, matchTimerInt = null, matchElapsed = 0;
+const fmtTime = (sec) => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+function matchReset() {
+  clearInterval(matchTimerInt); matchTimerInt = null;
+  matchOpen = []; matchDone = 0; matchMovesN = 0; matchLock = false; matchElapsed = 0; matchStartAt = 0;
+  const seen = new Set();
+  const items = shuffle(pool()).filter((x) => { if (seen.has(x.a)) return false; seen.add(x.a); return true; }).slice(0, 6);
+  matchCards = shuffle(items.flatMap((item, i) => [
+    { pair: i, kind: "問題", text: item.q, item },
+    { pair: i, kind: "答え", text: item.a, item },
+  ]));
+  $("matchFeedback").className = "feedback"; $("matchFeedback").innerHTML = "";
+  renderMatch();
+  if (items.length < 6) {
+    $("matchFeedback").className = "feedback show bad";
+    $("matchFeedback").textContent = "このカテゴリはカードが6枚未満のため遊べません。カテゴリを変えるか、マイカードを追加してください。";
+  }
+}
+function renderMatch() {
+  $("matchTime").textContent = fmtTime(matchElapsed);
+  $("matchMoves").textContent = matchMovesN;
+  $("matchPairs").textContent = matchDone + " / 6";
+  setProgress("matchProgress", matchDone / 6 * 100);
+  const grid = $("matchGrid"); grid.innerHTML = "";
+  matchCards.forEach((card, idx) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "match-card";
+    b.dataset.idx = idx;
+    b.setAttribute("aria-label", card.open || card.matched ? card.kind + "カード: " + card.text : "伏せたカード");
+    if (card.matched) b.classList.add("matched");
+    if (card.open || card.matched) {
+      b.classList.add("flipped");
+      b.innerHTML = '<span class="kind"></span><span></span>';
+      b.children[0].textContent = card.kind; b.children[1].textContent = card.text;
+    } else b.textContent = "◆";
+    b.disabled = !!card.matched;
+    b.addEventListener("click", () => flipMatch(idx));
+    grid.appendChild(b);
+  });
+}
+function flipMatch(idx) {
+  const card = matchCards[idx];
+  if (matchLock || !card || card.open || card.matched) return;
+  if (!matchStartAt) {
+    matchStartAt = Date.now();
+    matchTimerInt = setInterval(() => { matchElapsed = Math.floor((Date.now() - matchStartAt) / 1000); $("matchTime").textContent = fmtTime(matchElapsed); }, 500);
+  }
+  card.open = true; matchOpen.push(idx); beep(620, .06, "sine", .035); renderMatch();
+  if (matchOpen.length < 2) return;
+  matchMovesN++; $("matchMoves").textContent = matchMovesN;
+  const [i, j] = matchOpen, a = matchCards[i], b = matchCards[j];
+  if (a.pair === b.pair && a.kind !== b.kind) {
+    a.matched = b.matched = true; a.open = b.open = false; matchOpen = []; matchDone++;
+    sndGood(); renderMatch();
+    if (matchDone === 6) matchClear();
+  } else {
+    matchLock = true; sndBad();
+    const els = $("matchGrid").children;
+    els[i].classList.add("wrong"); els[j].classList.add("wrong");
+    setTimeout(() => { a.open = b.open = false; matchOpen = []; matchLock = false; renderMatch(); }, 850);
+  }
+}
+function matchClear() {
+  clearInterval(matchTimerInt); matchTimerInt = null;
+  matchElapsed = Math.floor((Date.now() - matchStartAt) / 1000);
+  const xp = 30 + Math.max(0, 30 - matchMovesN * 2) + (matchElapsed <= 60 ? 10 : 0);
+  stats.matchClears = (stats.matchClears || 0) + 1; store.set("stats", stats);
+  gainXp(xp); confetti(100); renderStats();
+  const fb = $("matchFeedback");
+  fb.className = "feedback show good";
+  fb.innerHTML = "<b>🎉 クリア！ " + fmtTime(matchElapsed) + "・" + matchMovesN + "手で +" + xp + " XP</b><br>「新しいゲーム」で別の6組に挑戦できます。";
+  renderMatch();
+}
+$("matchRestart").addEventListener("click", matchReset);
+
+/* ===== 今日のチャレンジ ===== */
+function dateSeed(str) {
+  let h = 2166136261;
+  for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function dailyDeckFor(dateStr) {
+  const rng = mulberry32(dateSeed("study-salt-" + dateStr));
+  const all = [...BUILTIN, ...mineCards()];
+  return seededShuffle(all, rng).slice(0, 5).map((item) => ({ item, choices: choicesFor(item, rng) }));
+}
+let dailyDeck = [], dailyIdx = 0, dailyScoreN = 0, dailyLocked = false, dailyFirstTry = true;
+function renderDailyStatus() {
+  const rec = store.get("daily", null);
+  const done = rec && rec.date === todayKey();
+  $("dailyStatus").innerHTML = done
+    ? "✅ <b>今日のチャレンジ完了済み</b> — " + rec.score + " / " + rec.total + " 問正解でした。明日また新しい5問が出ます。再挑戦もできます（XPは初回のみ）。"
+    : "🌅 <b>今日のチャレンジはまだです</b> — 5問に挑戦して、完了ボーナス +20 XP をもらいましょう。";
+  $("dailyStart").textContent = done ? "もう一度挑戦（練習）" : "今日の5問に挑戦";
+  return done;
+}
+function dailyStart() {
+  dailyFirstTry = !renderDailyStatus();
+  dailyDeck = dailyDeckFor(todayKey());
+  dailyIdx = 0; dailyScoreN = 0;
+  $("dailyMain").hidden = false;
+  renderDaily();
+}
+function renderDaily() {
+  const cur = dailyDeck[dailyIdx];
+  dailyLocked = false;
+  $("dailyFeedback").className = "feedback"; $("dailyFeedback").innerHTML = "";
+  $("dailyNext").hidden = true; $("dailyScore").textContent = dailyScoreN;
+  if (!cur) { dailyFinish(); return; }
+  $("dailyPos").textContent = (dailyIdx + 1) + " / " + dailyDeck.length + " 問目";
+  setProgress("dailyProgress", dailyIdx / dailyDeck.length * 100);
+  $("dailyCat").textContent = cur.item.custom ? "マイカード・" + (cur.item.subCat || "") : cur.item.cat;
+  $("dailyQ").textContent = cur.item.q;
+  $("dailyChoices").innerHTML = "";
+  cur.choices.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice";
+    b.innerHTML = '<span class="num">' + (i + 1) + "</span><span></span>";
+    b.lastChild.textContent = c;
+    b.setAttribute("aria-label", "選択肢" + (i + 1) + ": " + c);
+    b.addEventListener("click", () => answerDaily(b, c));
+    $("dailyChoices").appendChild(b);
+  });
+}
+function answerDaily(btn, chosen) {
+  if (dailyLocked) return; dailyLocked = true;
+  const item = dailyDeck[dailyIdx].item;
+  const correct = chosen === item.a;
+  [...$("dailyChoices").children].forEach((b) => {
+    b.disabled = true;
+    if (b.lastChild.textContent === item.a) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+  });
+  recordAnswer(correct); markWeak(item, correct);
+  const fb = $("dailyFeedback");
+  if (correct) {
+    dailyScoreN++; if (dailyFirstTry) gainXp(10); sndGood();
+    fb.className = "feedback show good";
+    fb.innerHTML = "<b>⭕ 正解！" + (dailyFirstTry ? " +10 XP" : "") + "</b><br>";
+  } else {
+    sndBad();
+    fb.className = "feedback show bad";
+    fb.innerHTML = "<b>❌ 残念… 正解は「" + escapeHtml(item.a) + "」</b>（苦手リストに追加）<br>";
+  }
+  fb.append(document.createTextNode(item.exp || ""));
+  $("dailyScore").textContent = dailyScoreN;
+  setProgress("dailyProgress", (dailyIdx + 1) / dailyDeck.length * 100);
+  $("dailyNext").hidden = false;
+  $("dailyNext").textContent = dailyIdx + 1 >= dailyDeck.length ? "結果を見る 🏆" : "次の問題 →";
+  $("dailyNext").focus();
+}
+function dailyFinish() {
+  $("dailyMain").hidden = true;
+  setProgress("dailyProgress", 100);
+  if (dailyFirstTry) {
+    store.set("daily", { date: todayKey(), score: dailyScoreN, total: dailyDeck.length });
+    stats.dailyDone = (stats.dailyDone || 0) + 1; store.set("stats", stats);
+    gainXp(20); renderStats();
+    toast("📅 今日のチャレンジ完了！ ボーナス +20 XP（" + dailyScoreN + "/" + dailyDeck.length + "問正解）");
+  } else {
+    toast("📅 練習おつかれさま！ " + dailyScoreN + "/" + dailyDeck.length + " 問正解");
+  }
+  if (dailyDeck.length && dailyScoreN === dailyDeck.length) confetti(130);
+  renderDailyStatus();
+}
+$("dailyStart").addEventListener("click", dailyStart);
+$("dailyNext").addEventListener("click", () => { dailyIdx++; renderDaily(); });
+
+/* ===== 苦手復習クイズ ===== */
+let weakDeck = [], weakIdx = 0, weakScoreN = 0, weakLocked = false;
+function weakStart() {
+  weakDeck = shuffle(weak); weakIdx = 0; weakScoreN = 0;
+  $("weakHome").hidden = true; $("weakMain").hidden = false;
+  renderWeakQuiz();
+}
+function renderWeakQuiz() {
+  const item = weakDeck[weakIdx];
+  weakLocked = false;
+  $("weakFeedback").className = "feedback"; $("weakFeedback").innerHTML = "";
+  $("weakNext").hidden = true; $("weakScore").textContent = weakScoreN;
+  if (!item) {
+    $("weakQ").textContent = weak.length === 0 ? "🎉 苦手ゼロ達成！全部克服しました。" : "復習おつかれさま！残りの苦手は " + weak.length + " 問です。";
+    $("weakCat").textContent = ""; $("weakPos").textContent = ""; $("weakChoices").innerHTML = "";
+    setProgress("weakProgress", 100);
+    if (weak.length === 0) confetti(110);
+    return;
+  }
+  $("weakPos").textContent = (weakIdx + 1) + " / " + weakDeck.length + " 問目（苦手残り " + weak.length + "）";
+  setProgress("weakProgress", weakIdx / weakDeck.length * 100);
+  $("weakCat").textContent = item.custom ? "マイカード・" + (item.subCat || "") : item.cat;
+  $("weakQ").textContent = item.q;
+  $("weakChoices").innerHTML = "";
+  choicesFor(item).forEach((c, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice";
+    b.innerHTML = '<span class="num">' + (i + 1) + "</span><span></span>";
+    b.lastChild.textContent = c;
+    b.setAttribute("aria-label", "選択肢" + (i + 1) + ": " + c);
+    b.addEventListener("click", () => answerWeak(b, c));
+    $("weakChoices").appendChild(b);
+  });
+}
+function answerWeak(btn, chosen) {
+  if (weakLocked) return; weakLocked = true;
+  const item = weakDeck[weakIdx];
+  const correct = chosen === item.a;
+  [...$("weakChoices").children].forEach((b) => {
+    b.disabled = true;
+    if (b.lastChild.textContent === item.a) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+  });
+  recordAnswer(correct); markWeak(item, correct);
+  const fb = $("weakFeedback");
+  if (correct) {
+    weakScoreN++; gainXp(12); sndGood();
+    fb.className = "feedback show good";
+    fb.innerHTML = "<b>⭕ 克服！ +12 XP</b> 苦手リストから外れました。<br>";
+  } else {
+    sndBad();
+    fb.className = "feedback show bad";
+    fb.innerHTML = "<b>❌ 正解は「" + escapeHtml(item.a) + "」</b> 苦手リストに残ります。<br>";
+  }
+  fb.append(document.createTextNode(item.exp || ""));
+  $("weakScore").textContent = weakScoreN;
+  setProgress("weakProgress", (weakIdx + 1) / weakDeck.length * 100);
+  $("weakNext").hidden = false;
+  $("weakNext").textContent = weakIdx + 1 >= weakDeck.length ? "結果を見る" : "次の問題 →";
+  $("weakNext").focus();
+}
+$("weakStart").addEventListener("click", weakStart);
+$("weakNext").addEventListener("click", () => { weakIdx++; renderWeakQuiz(); });
+$("weakQuit").addEventListener("click", () => { $("weakMain").hidden = true; $("weakHome").hidden = false; renderWeakHome(); });
+$("weakClear").addEventListener("click", () => { weak = []; saveWeak(); toast("🩹 苦手リストを空にしました"); });
+
+/* ===== エクスポート / インポート ===== */
+$("exportBtn").addEventListener("click", () => {
+  const data = { app: "study-salt", version: 2, exportedAt: new Date().toISOString(), cards: custom };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = "study-salt-cards.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("⬇ マイカード " + custom.length + " 枚をダウンロードしました");
+});
+function importCards(text) {
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (_) { return { error: "JSONとして読み取れませんでした。形式を確認してください。" }; }
+  const rows = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.cards) ? parsed.cards : null;
+  if (!rows) return { error: "カードの配列が見つかりません。[...] または {\"cards\":[...]} の形式にしてください。" };
+  const existing = new Set(custom.map((c) => c.q + "\u0000" + c.a));
+  let added = 0, skipped = 0;
+  for (const r of rows) {
+    if (!r || typeof r.q !== "string" || typeof r.a !== "string" || !r.q.trim() || !r.a.trim()) { skipped++; continue; }
+    const card = { q: r.q.trim(), a: r.a.trim(), cat: typeof r.cat === "string" && r.cat.trim() ? r.cat.trim() : "その他",
+      exp: typeof r.exp === "string" ? r.exp.trim() : "" };
+    const k = card.q + "\u0000" + card.a;
+    if (existing.has(k)) { skipped++; continue; }
+    existing.add(k); custom.push(card); added++;
+  }
+  if (added) { store.set("custom", custom); renderCustom(); refreshDecks(); renderStats(); }
+  return { added, skipped };
+}
+function showImportResult(res) {
+  $("importMsg").textContent = res.error ? "⚠️ " + res.error
+    : "✅ " + res.added + " 枚を取り込みました" + (res.skipped ? "（重複・不正 " + res.skipped + " 件スキップ）" : "") + "。";
+  if (!res.error && res.added) { toast("➕ マイカードを " + res.added + " 枚取り込みました"); sndGood(); }
+}
+$("importTextBtn").addEventListener("click", () => {
+  const text = $("importText").value.trim();
+  if (!text) { $("importMsg").textContent = "⚠️ JSONテキストを貼り付けてください。"; return; }
+  showImportResult(importCards(text));
+});
+$("importFile").addEventListener("change", (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => showImportResult(importCards(String(reader.result || "")));
+  reader.onerror = () => { $("importMsg").textContent = "⚠️ ファイルを読み取れませんでした。"; };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
 /* ===== タイマー ===== */
 const FOCUS = 25 * 60, BREAK = 5 * 60;
 let timerSec = FOCUS, timerTotal = FOCUS, timerRunning = false, timerIsBreak = false, timerSets = 0, timerInt = null;
@@ -768,12 +1219,14 @@ $("timerSkip").addEventListener("click", () => {
 function setMode(m) {
   mode = m;
   document.querySelectorAll("nav.modes button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
-  ["flash", "quiz", "typing", "add", "timer", "stats"].forEach((x) => { $("panel-" + x).hidden = x !== m; });
+  ["flash", "quiz", "typing", "match", "daily", "weak", "add", "timer", "stats"].forEach((x) => { $("panel-" + x).hidden = x !== m; });
   if (m === "stats") renderStats();
+  if (m === "daily") renderDailyStatus();
+  if (m === "weak") { $("weakMain").hidden = true; $("weakHome").hidden = false; renderWeakHome(); }
   if (m === "typing" && typeDeck[typeIdx]) $("typeInput").focus();
 }
 document.querySelectorAll("nav.modes button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
-function refreshDecks() { flashReset(false); quizReset(); typeReset(); }
+function refreshDecks() { flashReset(false); quizReset(); typeReset(); matchReset(); }
 $("catSel").addEventListener("change", () => { refreshDecks(); toast("カテゴリ: " + $("catSel").selectedOptions[0].textContent); });
 
 function applyTheme(t) {
@@ -806,6 +1259,16 @@ document.addEventListener("keydown", (e) => {
       const b = $("quizChoices").children[Number(e.key) - 1];
       if (b) answerQuiz(b, b.lastChild.textContent);
     } else if (e.key === "Enter" && quizLocked && !$("quizNext").hidden) { quizIdx++; renderQuiz(); }
+  } else if (mode === "daily") {
+    if (["1", "2", "3", "4"].includes(e.key) && !dailyLocked && !$("dailyMain").hidden) {
+      const b = $("dailyChoices").children[Number(e.key) - 1];
+      if (b) answerDaily(b, b.lastChild.textContent);
+    } else if (e.key === "Enter" && dailyLocked && !$("dailyNext").hidden) { dailyIdx++; renderDaily(); }
+  } else if (mode === "weak") {
+    if (["1", "2", "3", "4"].includes(e.key) && !weakLocked && !$("weakMain").hidden) {
+      const b = $("weakChoices").children[Number(e.key) - 1];
+      if (b) answerWeak(b, b.lastChild.textContent);
+    } else if (e.key === "Enter" && weakLocked && !$("weakNext").hidden) { weakIdx++; renderWeakQuiz(); }
   } else if (mode === "typing") {
     if (e.key === "Enter" && typeLocked && !$("typeNext").hidden) { typeIdx++; renderTyping(); }
   }
@@ -816,7 +1279,7 @@ function escapeHtml(s) {
 }
 
 /* ===== 初期化 ===== */
-renderStatus(); renderCustom(); refreshDecks(); renderTimer(); renderStats();
+renderStatus(); renderCustom(); refreshDecks(); renderTimer(); renderStats(); renderWeakHome(); renderDailyStatus();
 })();
 </script>
 </body>
