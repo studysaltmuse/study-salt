@@ -442,11 +442,19 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 <!-- タイマー -->
 <section class="card panel" id="panel-timer" aria-label="学習タイマー" hidden>
   <h2>🍅 ポモドーロタイマー</h2>
-  <p class="desc">25分集中 → 5分休憩。集中が終わったら音でお知らせします。</p>
+  <p class="desc">集中時間を選んで、終わったら5分休憩。タブを切り替えても、ページを再読み込みしても、終了時刻から残り時間を復元します。</p>
   <div class="timer-face">
+    <div class="row center" style="align-items:end">
+      <div><label for="timerFocusSel">集中時間</label>
+        <select id="timerFocusSel" aria-label="集中時間を選ぶ">
+          <option value="15">15分（短め）</option>
+          <option value="25" selected>25分（標準）</option>
+          <option value="45">45分（じっくり）</option>
+        </select></div>
+    </div>
     <div class="timer-mode" id="timerMode">集中タイム</div>
     <div class="timer-time" id="timerTime" aria-live="off">25:00</div>
-    <div class="meta" style="justify-content:center"><span id="timerSets">完了セット: 0</span></div>
+    <div class="meta" style="justify-content:center"><span id="timerSets">完了セット: 0</span><span id="timerEndAt" role="status"></span></div>
     <div class="timer-ring" aria-hidden="true"><i id="timerFill" style="width:100%"></i></div>
     <div class="row center">
       <button type="button" class="primary" id="timerToggle">▶ スタート</button>
@@ -1312,48 +1320,101 @@ $("importFile").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
-/* ===== タイマー ===== */
-const FOCUS = 25 * 60, BREAK = 5 * 60;
-let timerSec = FOCUS, timerTotal = FOCUS, timerRunning = false, timerIsBreak = false, timerSets = 0, timerInt = null;
-function renderTimer() {
-  const m = String(Math.floor(timerSec / 60)).padStart(2, "0"), s = String(timerSec % 60).padStart(2, "0");
-  $("timerTime").textContent = m + ":" + s;
-  $("timerMode").textContent = timerIsBreak ? "☕ 休憩タイム" : "🎯 集中タイム";
-  $("timerSets").textContent = "完了セット: " + timerSets;
-  $("timerFill").style.width = (timerTotal ? timerSec / timerTotal * 100 : 0) + "%";
-  $("timerToggle").textContent = timerRunning ? "⏸ 一時停止" : "▶ スタート";
-  document.title = (timerRunning ? m + ":" + s + " " : "") + "Study Salt — スタディソルト";
+/* ===== タイマー =====
+   setInterval の回数で数えると、裏タブで間引かれて遅れたり、再読み込みで消えたりする。
+   終了時刻 (endAt) を保存し、残り時間は常にそこから逆算する。 */
+const BREAK = 5 * 60;
+const FOCUS_OPTIONS = [15, 25, 45];
+const savedTimer = store.get("timer", null);
+let focusMin = savedTimer && FOCUS_OPTIONS.includes(savedTimer.focusMin) ? savedTimer.focusMin : 25;
+let timerIsBreak = !!(savedTimer && savedTimer.isBreak);
+let timerTotal = timerIsBreak ? BREAK : focusMin * 60;
+let timerSec = timerTotal;
+let timerRunning = false, timerEndAt = null, timerInt = null;
+let timerSets = savedTimer && Number.isFinite(savedTimer.sets) ? Math.max(0, Math.floor(savedTimer.sets)) : 0;
+let timerExpiredOnLoad = false;
+if (savedTimer) {
+  if (savedTimer.running && Number.isFinite(savedTimer.endAt)) {
+    const remain = Math.ceil((savedTimer.endAt - Date.now()) / 1000);
+    if (remain > 0) { timerRunning = true; timerEndAt = savedTimer.endAt; timerSec = Math.min(timerTotal, remain); }
+    else timerExpiredOnLoad = true;
+  } else if (Number.isFinite(savedTimer.remaining)) {
+    timerSec = Math.max(0, Math.min(timerTotal, Math.floor(savedTimer.remaining)));
+    if (timerSec === 0) timerSec = timerTotal;
+  }
 }
-function timerDone() {
-  timerRunning = false; clearInterval(timerInt);
-  [880, 1108, 1318].forEach((f, i) => beep(f, .35, "triangle", .07, i * .28));
+function saveTimer() {
+  store.set("timer", { focusMin, isBreak: timerIsBreak, sets: timerSets,
+    running: timerRunning, endAt: timerEndAt, remaining: timerSec, total: timerTotal });
+}
+function renderTimer() {
+  const m = String(Math.floor(timerSec / 60)).padStart(2, "0"), sec = String(timerSec % 60).padStart(2, "0");
+  $("timerTime").textContent = m + ":" + sec;
+  $("timerMode").textContent = timerIsBreak ? "☕ 休憩タイム" : "🎯 集中タイム（" + focusMin + "分）";
+  $("timerSets").textContent = "完了セット: " + timerSets;
+  $("timerEndAt").textContent = timerRunning && timerEndAt
+    ? "終了予定 " + new Date(timerEndAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    : (timerSec < timerTotal ? "一時停止中（再読み込みしても続きから）" : "");
+  $("timerFill").style.width = (timerTotal ? timerSec / timerTotal * 100 : 0) + "%";
+  $("timerToggle").textContent = timerRunning ? "⏸ 一時停止" : (timerSec < timerTotal ? "▶ 続きから" : "▶ スタート");
+  $("timerSkip").textContent = timerIsBreak ? "集中へスキップ" : "休憩へスキップ";
+  $("timerFocusSel").value = String(focusMin);
+  $("timerFocusSel").disabled = timerRunning;
+  document.title = (timerRunning ? m + ":" + sec + " " : "") + "Study Salt — スタディソルト";
+}
+function stopTimerInterval() { clearInterval(timerInt); timerInt = null; }
+function syncTimer() {
+  if (!timerRunning || !timerEndAt) return;
+  timerSec = Math.ceil((timerEndAt - Date.now()) / 1000);
+  if (timerSec <= 0) { timerSec = 0; renderTimer(); timerDone(false); }
+  else renderTimer();
+}
+function startTimerInterval() { stopTimerInterval(); timerInt = setInterval(syncTimer, 250); }
+function timerDone(restored) {
+  timerRunning = false; timerEndAt = null; stopTimerInterval();
+  if (!restored) [880, 1108, 1318].forEach((f, i) => beep(f, .35, "triangle", .07, i * .28));
   if (!timerIsBreak) {
-    timerSets++; gainXp(30);
-    toast("🍅 集中完了！ +30 XP。5分休憩しましょう");
+    const xp = Math.round(focusMin * 1.2); // 15分=18 / 25分=30 / 45分=54
+    timerSets++; gainXp(xp);
+    toast((restored ? "🍅 離れている間に集中完了！ +" : "🍅 集中完了！ +") + xp + " XP。5分休憩しましょう");
     timerIsBreak = true; timerSec = timerTotal = BREAK;
   } else {
-    toast("☕ 休憩終了！次の集中をはじめましょう");
-    timerIsBreak = false; timerSec = timerTotal = FOCUS;
+    toast(restored ? "☕ 離れている間に休憩が終わりました。次の集中をはじめましょう" : "☕ 休憩終了！次の集中をはじめましょう");
+    timerIsBreak = false; timerSec = timerTotal = focusMin * 60;
   }
-  renderTimer();
+  saveTimer(); renderTimer();
 }
 $("timerToggle").addEventListener("click", () => {
-  timerRunning = !timerRunning;
-  clearInterval(timerInt);
   if (timerRunning) {
-    timerInt = setInterval(() => { timerSec--; if (timerSec <= 0) { timerSec = 0; renderTimer(); timerDone(); } else renderTimer(); }, 1000);
+    timerSec = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+    timerRunning = false; timerEndAt = null; stopTimerInterval();
+    if (timerSec === 0) { timerDone(false); return; }
+  } else {
+    timerEndAt = Date.now() + timerSec * 1000;
+    timerRunning = true; startTimerInterval();
   }
-  renderTimer();
+  saveTimer(); renderTimer();
 });
 $("timerReset").addEventListener("click", () => {
-  timerRunning = false; clearInterval(timerInt);
-  timerIsBreak = false; timerSec = timerTotal = FOCUS; renderTimer();
+  timerRunning = false; timerEndAt = null; stopTimerInterval();
+  timerIsBreak = false; timerSec = timerTotal = focusMin * 60;
+  saveTimer(); renderTimer();
 });
 $("timerSkip").addEventListener("click", () => {
-  timerRunning = false; clearInterval(timerInt);
+  timerRunning = false; timerEndAt = null; stopTimerInterval();
   timerIsBreak = !timerIsBreak;
-  timerSec = timerTotal = timerIsBreak ? BREAK : FOCUS; renderTimer();
+  timerSec = timerTotal = timerIsBreak ? BREAK : focusMin * 60;
+  saveTimer(); renderTimer();
 });
+$("timerFocusSel").addEventListener("change", () => {
+  focusMin = Number($("timerFocusSel").value);
+  if (!timerIsBreak && !timerRunning) timerSec = timerTotal = focusMin * 60;
+  saveTimer(); renderTimer();
+  toast("🍅 集中時間を " + focusMin + "分 に設定しました");
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncTimer(); });
+if (timerExpiredOnLoad) timerDone(true);
+else if (timerRunning) startTimerInterval();
 
 /* ===== モード・カテゴリ・テーマ・音 ===== */
 function setMode(m) {
