@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Study Salt — スタディソルト</title>
-<meta name="description" content="塩の結晶のように知識を結晶化する、インタラクティブな学習アプリ。フラッシュカード・4択クイズ・入力クイズ・マッチング・今日のチャレンジ・苦手復習・ポモドーロタイマー。">
+<meta name="description" content="塩の結晶のように知識を結晶化する、インタラクティブな学習アプリ。フラッシュカード・4択クイズ・入力クイズ・マッチング・今日のチャレンジ・苦手復習・カード検索・読み上げ・今日の目標・ポモドーロタイマー。全80問。">
 <meta name="theme-color" content="#0ea5e9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5 L88 50 L50 95 L12 50 Z' fill='%23f8fafc' stroke='%230ea5e9' stroke-width='6'/%3E%3C/svg%3E">
 <style>
@@ -141,6 +141,24 @@ kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--text);color:var(--bg);
   padding:12px 20px;border-radius:999px;font-weight:900;box-shadow:var(--shadow);transition:transform .35s ease;z-index:20;max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
+/* goal / search / speech */
+.goal-card{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.goal-ring{position:relative;width:104px;height:104px;flex:none}
+.goal-ring svg{transform:rotate(-90deg)}
+.goal-ring .track{stroke:var(--panel2)}
+.goal-ring .bar{stroke:url(#goalGrad);stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.goal-ring .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:900;line-height:1.15}
+.goal-ring .center b{font-size:25px}.goal-ring .center span{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.goal-main{flex:1;min-width:230px}.goal-main h2{margin:0 0 5px;font-size:21px}
+.goal-main p{margin:0 0 12px;color:var(--muted);line-height:1.65}
+.goal-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.goal-controls>div{min-width:170px}
+.speak-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+button.speak{padding:8px 14px;font-size:14px;background:var(--panel2);color:var(--accent);border:1px solid var(--border);box-shadow:none}
+.search-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
+.search-list button{width:100%;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--border);box-shadow:none;border-radius:14px;padding:12px 14px;line-height:1.55}
+.search-list button:hover{border-color:var(--accent)}
+.search-list .ans{color:var(--accent);font-weight:900}
+.search-list .exp{color:var(--muted);font-weight:600;font-size:13px}
 /* matching */
 .match-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:16px 0}
 .match-card{min-height:104px;border-radius:16px;border:2px solid var(--border);background:var(--panel2);color:var(--text);
@@ -197,6 +215,29 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
   <div class="stat"><div class="label">連続学習</div><div class="value"><span id="streakVal">0</span> <small>日 🔥</small></div></div>
 </section>
 
+<section class="card goal-card" aria-label="今日の目標">
+  <div class="goal-ring" role="progressbar" aria-label="今日の目標の達成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalRing">
+    <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
+      <defs><linearGradient id="goalGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+      <circle class="track" cx="52" cy="52" r="45" fill="none" stroke-width="11"/>
+      <circle class="bar" id="goalRingBar" cx="52" cy="52" r="45" fill="none" stroke-width="11" stroke-dasharray="282.74" stroke-dashoffset="282.74"/>
+    </svg>
+    <div class="center"><b id="goalPct">0%</b><span>今日の目標</span></div>
+  </div>
+  <div class="goal-main">
+    <h2>🎯 今日の目標</h2>
+    <p id="goalMsg" role="status"></p>
+    <div class="goal-controls">
+      <div><label for="goalSel">1日の目標回答数</label>
+        <select id="goalSel" aria-label="1日の目標回答数を選ぶ">
+          <option value="10">10問</option><option value="20">20問</option>
+          <option value="30">30問</option><option value="50">50問</option>
+        </select></div>
+      <span class="chip" id="goalDaysChip"></span>
+    </div>
+  </div>
+</section>
+
 <section class="card">
   <div class="toolbar">
     <nav class="modes" role="tablist" aria-label="学習モード">
@@ -206,6 +247,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
       <button type="button" role="tab" data-mode="match" aria-selected="false">🧩 マッチング</button>
       <button type="button" role="tab" data-mode="daily" aria-selected="false">📅 今日のチャレンジ</button>
       <button type="button" role="tab" data-mode="weak" aria-selected="false">🩹 苦手復習 <span id="weakCountNav"></span></button>
+      <button type="button" role="tab" data-mode="search" aria-selected="false">🔍 カード検索</button>
       <button type="button" role="tab" data-mode="add" aria-selected="false">➕ カード追加</button>
       <button type="button" role="tab" data-mode="timer" aria-selected="false">🍅 タイマー</button>
       <button type="button" role="tab" data-mode="stats" aria-selected="false">📊 統計</button>
@@ -237,6 +279,10 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
       <div class="face back"><div class="a" id="flashA"></div><div class="exp" id="flashExp"></div><div class="tap">クリック / Space で問題に戻る</div></div>
     </div>
   </div>
+  <div class="speak-row center row">
+    <button type="button" class="speak" id="flashSpeakQ">🔊 問題を読み上げ</button>
+    <button type="button" class="speak" id="flashSpeakA">🔊 答えを読み上げ</button>
+  </div>
   <div class="row center">
     <button type="button" class="ghost" id="flashPrev">← 前へ</button>
     <button type="button" class="btn-ng" id="flashStill">まだ…</button>
@@ -255,6 +301,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
     <div class="progress" role="progressbar" aria-label="クイズ進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quizProgress"><i></i></div>
     <span class="chip" id="quizCat"></span>
     <div class="quiz-q" id="quizQ"></div>
+    <div class="speak-row"><button type="button" class="speak" id="quizSpeakQ">🔊 問題を読み上げ</button><button type="button" class="speak" id="quizSpeakA" disabled>🔊 答えを読み上げ</button></div>
     <div class="choices" id="quizChoices"></div>
     <div class="feedback" id="quizFeedback" role="status"></div>
     <div class="row" style="margin-top:16px">
@@ -279,6 +326,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
   <div class="progress" role="progressbar" aria-label="入力クイズ進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="typeProgress"><i></i></div>
   <span class="chip" id="typeCat"></span>
   <div class="quiz-q" id="typeQ"></div>
+  <div class="speak-row"><button type="button" class="speak" id="typeSpeakQ">🔊 問題を読み上げ</button><button type="button" class="speak" id="typeSpeakA" disabled>🔊 答えを読み上げ</button></div>
   <div class="typing-row">
     <input type="text" id="typeInput" placeholder="答えを入力…" aria-label="答えを入力" autocomplete="off">
     <button type="button" class="primary" id="typeCheck">判定</button>
@@ -314,6 +362,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
     <div class="progress" role="progressbar" aria-label="今日のチャレンジ進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dailyProgress"><i></i></div>
     <span class="chip" id="dailyCat"></span>
     <div class="quiz-q" id="dailyQ"></div>
+    <div class="speak-row"><button type="button" class="speak" id="dailySpeakQ">🔊 問題を読み上げ</button><button type="button" class="speak" id="dailySpeakA" disabled>🔊 答えを読み上げ</button></div>
     <div class="choices" id="dailyChoices"></div>
     <div class="feedback" id="dailyFeedback" role="status"></div>
     <div class="row" style="margin-top:16px"><button type="button" class="primary" id="dailyNext" hidden>次の問題 →</button></div>
@@ -338,6 +387,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
     <div class="progress" role="progressbar" aria-label="苦手復習進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="weakProgress"><i></i></div>
     <span class="chip" id="weakCat"></span>
     <div class="quiz-q" id="weakQ"></div>
+    <div class="speak-row"><button type="button" class="speak" id="weakSpeakQ">🔊 問題を読み上げ</button><button type="button" class="speak" id="weakSpeakA" disabled>🔊 答えを読み上げ</button></div>
     <div class="choices" id="weakChoices"></div>
     <div class="feedback" id="weakFeedback" role="status"></div>
     <div class="row" style="margin-top:16px">
@@ -345,6 +395,16 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
       <button type="button" class="ghost" id="weakQuit">一覧に戻る</button>
     </div>
   </div>
+</section>
+
+<!-- カード検索 -->
+<section class="card panel" id="panel-search" aria-label="カード検索" hidden>
+  <h2>🔍 カード検索</h2>
+  <p class="desc">標準カード（80問）とマイカードを、問題・答え・解説・カテゴリからキーワード検索できます。結果をクリックするとフラッシュカードでそのカードを開きます。</p>
+  <label for="searchInput">キーワード</label>
+  <input type="text" id="searchInput" placeholder="例: 塩 / salt / 憲法 / π" aria-label="カードをキーワード検索" autocomplete="off">
+  <div class="meta" style="margin-top:12px"><span id="searchCount" role="status"></span><span>クリックでフラッシュカードへ</span></div>
+  <ul class="search-list" id="searchList"></ul>
 </section>
 
 <!-- カード追加 -->
@@ -438,6 +498,10 @@ const RAW = {
 ["「友達」を英語で言うと？","friend",["family","teacher","friend","student"],"friend は「友達」。friendly は「親しみやすい」。","f から始まる6文字"],
 ["「難しい」を英語で言うと？","difficult",["easy","difficult","simple","happy"],"difficult は「難しい」。反対は easy。","d から始まる9文字"],
 ["「結晶」を英語で言うと？","crystal",["diamond","crystal","glass","stone"],"crystal は「結晶・水晶」。塩の結晶は salt crystal。","c から始まる7文字"],
+["「天気」を英語で言うと？","weather",["weather","window","winter","water"],"weather は「天気」。What's the weather like today?（今日の天気はどう？）","w から始まる7文字"],
+["「覚える・思い出す」を英語で言うと？","remember",["forget","remember","answer","listen"],"remember は「覚えている・思い出す」。反対は forget（忘れる）。","r から始まる8文字"],
+["「大切な」を英語で言うと？","important",["important","difficult","beautiful","careful"],"important は「大切な・重要な」。","i から始まる9文字"],
+["「空港」を英語で言うと？","airport",["station","airport","harbor","bridge"],"airport は「空港」。air（空）+ port（港）。","a から始まる7文字"],
 ],
 "漢字": [
 ["「曖昧」の読み方は？","あいまい",["あいまい","あいみ","えいまい","あんまい"],"曖昧（あいまい）は「はっきりしないこと」。","「あ」から始まる4文字"],
@@ -451,7 +515,11 @@ const RAW = {
 ["「代替」の読み方は？","だいたい",["だいがえ","だいたい","たいだい","だいてい"],"代替（だいたい）は「代わりに使うこと」。「だいがえ」は誤読。","「だい」から始まる"],
 ["「遵守」の読み方は？","じゅんしゅ",["そんしゅ","じゅんしゅ","じゅんす","そんす"],"遵守（じゅんしゅ）は「決まりを守ること」。","「じゅん」から始まる"],
 ["「捏造」の読み方は？","ねつぞう",["でつぞう","ねつぞう","ねっぞう","でっぞう"],"捏造（ねつぞう）は「事実でないことを作り上げること」。","「ね」から始まる"],
-["「塩梅」の読み方は？","あんばい",["えんばい","あんばい","しおうめ","あんめ"],"塩梅（あんばい）は「具合・加減」。塩と梅酢の加減が語源。","「あん」から始まる"],
+["塩梅」の読み方は？","あんばい",["えんばい","あんばい","しおうめ","あんめ"],"塩梅（あんばい）は「具合・加減」。塩と梅酢の加減が語源。","「あん」から始まる"],
+["「憂鬱」の読み方は？","ゆううつ",["ゆううつ","ゆうくつ","ううつ","ゆういち"],"憂鬱（ゆううつ）は「気が晴れず、ふさぎ込むこと」。","「ゆう」から始まる"],
+["「挨拶」の読み方は？","あいさつ",["あいさつ","あいざつ","えいさつ","あんさつ"],"挨拶（あいさつ）は「おはよう」などの言葉や動作のこと。","「あい」から始まる"],
+["「躊躇」の読み方は？","ちゅうちょ",["ちゅうちょ","ちゅうしょ","とうちょ","しゅうちょ"],"躊躇（ちゅうちょ）は「ためらうこと」。","「ちゅう」から始まる"],
+["「完璧」の読み方は？","かんぺき",["かんへき","かんぺき","かんび","わんぺき"],"完璧（かんぺき）は「欠点がなく完全なこと」。","「かん」から始まる"],
 ],
 "数学": [
 ["7 × 8 = ?","56",["54","56","63","48"],"7×8=56。九九の「しちはごじゅうろく」。","50台の数"],
@@ -466,6 +534,10 @@ const RAW = {
 ["素数はどれ？","17",["15","17","21","27"],"17は1と17でしか割り切れない素数。15=3×5、21=3×7、27=3³。","奇数で3の倍数でないもの"],
 ["平均: 4, 8, 6, 10 の平均は？","7",["6","7","8","28"],"合計28÷4=7。","合計は28"],
 ["2³ × 2² = ?","32",["16","32","64","12"],"2⁵=32。指数は足し算: 3+2=5。","2の5乗"],
+["9 × 6 + 4 = ?","58",["54","58","60","52"],"かけ算が先: 54+4=58。","50台の数"],
+["三角形の内角の和は？","180度",["90度","180度","270度","360度"],"どんな三角形でも内角の和は180度です。","直線の角度と同じ"],
+["2x + 6 = 20 のとき x = ?","7",["6","7","8","13"],"2x=14 なので x=7。","まず6を移項する"],
+["0.75 を分数で表すと？","3/4",["1/4","3/4","7/5","4/3"],"0.75=75/100=3/4。","分母は4"],
 ],
 "理科": [
 ["水の化学式は？","H₂O",["CO₂","H₂O","O₂","NaCl"],"水は水素2つと酸素1つで H₂O。","水素と酸素"],
@@ -480,6 +552,10 @@ const RAW = {
 ["酸性の水溶液で青色リトマス紙はどうなる？","赤色になる",["青色のまま","赤色になる","黄色になる","色が消える"],"酸性では青→赤、アルカリ性では赤→青。","酸性は赤"],
 ["力の単位は？","ニュートン",["ジュール","ワット","ニュートン","パスカル"],"力はニュートン(N)。ジュールはエネルギー、ワットは仕事率。","記号はN"],
 ["塩水から塩を取り出す方法は？","蒸発させる",["ろ過する","蒸発させる","冷やす","磁石を使う"],"水を蒸発させると塩の結晶が残ります。海水からの製塩の基本。","水をなくす"],
+["電流の単位は？","アンペア",["ボルト","アンペア","オーム","ワット"],"電流はアンペア(A)、電圧はボルト(V)、抵抗はオーム(Ω)。","記号はA"],
+["月が光って見えるのはなぜ？","太陽の光を反射しているから",["月自身が燃えているから","太陽の光を反射しているから","星の光を集めているから","地球の光を反射しているから"],"月は太陽の光を反射して光って見えます。満ち欠けは太陽・地球・月の位置関係で起こります。","月は自分では光らない"],
+["食物連鎖で「生産者」にあたるのは？","植物",["草食動物","植物","肉食動物","分解者"],"植物は光合成で養分を作る生産者。動物は消費者です。","光合成をする"],
+["地球が1回自転するのにかかる時間はおよそ？","24時間",["12時間","24時間","30日","365日"],"自転は約24時間で昼と夜ができ、公転は約365日で季節が巡ります。","1日の長さ"],
 ],
 "社会": [
 ["日本の首都は？","東京",["京都","東京","大阪","名古屋"],"日本の首都は東京。","関東地方"],
@@ -494,6 +570,10 @@ const RAW = {
 ["日本の国会は衆議院と何院？","参議院",["貴族院","参議院","上院","評議院"],"衆議院と参議院の二院制です。","「参」から始まる"],
 ["オーストラリアの首都は？","キャンベラ",["シドニー","キャンベラ","メルボルン","パース"],"首都はキャンベラ。シドニーは最大の都市ですが首都ではありません。","シドニーではない"],
 ["日本海側と太平洋側を分ける山脈を何という？（本州中央）","日本アルプス",["富士山脈","日本アルプス","奥羽山脈","紀伊山地"],"飛騨・木曽・赤石山脈を合わせて日本アルプスと呼びます。","アルプス"],
+["日本で最も長い川は？","信濃川",["利根川","信濃川","石狩川","淀川"],"信濃川は約367kmで日本最長。流域面積が最大なのは利根川です。","新潟県を流れる"],
+["国際連合（国連）の本部がある都市は？","ニューヨーク",["ジュネーブ","ニューヨーク","パリ","ロンドン"],"国連本部はアメリカのニューヨークにあります。","アメリカの大都市"],
+["奈良の大仏がある寺は？","東大寺",["法隆寺","東大寺","薬師寺","唐招提寺"],"奈良の大仏（盧舎那仏）は東大寺の大仏殿にあります。","「東」から始まる"],
+["日本の標準時を決める子午線は東経何度？","135度",["120度","135度","140度","150度"],"東経135度（兵庫県明石市を通る）が日本標準時の基準です。","明石市を通る"],
 ],
 };
 const BUILTIN = [];
@@ -549,6 +629,36 @@ let toastTimer = null;
 function toast(msg) {
   const el = $("toast"); el.textContent = msg; el.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ===== 読み上げ (Web Speech API) ===== */
+const speechOk = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+function speakLang(text, item) {
+  const cat = item ? (item.subCat || item.cat || "") : "";
+  const hasJapanese = /[ぁ-んァ-ヶ一-龠]/.test(text);
+  // 英語カテゴリの英語テキストは en-US、それ以外（日本語の問題文など）は ja-JP
+  return cat === "英語" && !hasJapanese ? "en-US" : (hasJapanese ? "ja-JP" : (cat === "英語" ? "en-US" : "ja-JP"));
+}
+function speak(text, item) {
+  if (!speechOk || !text) { if (!speechOk) toast("🔊 このブラウザは読み上げに対応していません"); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = speakLang(text, item); u.rate = 0.95;
+    const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+    if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  } catch (_) { toast("🔊 読み上げに失敗しました"); }
+}
+function stopSpeak() { if (speechOk) try { speechSynthesis.cancel(); } catch (_) {} }
+function wireSpeak(qBtn, aBtn, getItem) {
+  const qb = $(qBtn), ab = $(aBtn);
+  if (!speechOk) {
+    [qb, ab].forEach((b) => { if (b) { b.disabled = true; b.title = "このブラウザは読み上げ（Web Speech API）に対応していません"; } });
+    return;
+  }
+  if (qb) qb.addEventListener("click", () => { const it = getItem(); if (it) speak(it.q, it); });
+  if (ab) ab.addEventListener("click", () => { const it = getItem(); if (it) speak(it.a, it); });
 }
 
 /* ===== 紙吹雪 ===== */
@@ -608,12 +718,38 @@ function gainXp(n) {
   if (after > before) { toast("🎉 レベルアップ！ Lv." + after); confetti(110); beep(880, .15, "triangle", .06); beep(1320, .2, "triangle", .06, .12); }
   renderStatus();
 }
+let dailyGoal = [10, 20, 30, 50].includes(store.get("goal", 20)) ? store.get("goal", 20) : 20;
+function todayAnswered() { return (stats.log[todayKey()] || { answered: 0 }).answered; }
+function checkGoalCelebrate(prevAnswered) {
+  if (prevAnswered < dailyGoal && todayAnswered() >= dailyGoal && stats.lastGoalDate !== todayKey()) {
+    stats.lastGoalDate = todayKey();
+    stats.goalDays = (stats.goalDays || 0) + 1;
+    store.set("stats", stats);
+    confetti(150); sndGood();
+    toast("🎯 今日の目標 " + dailyGoal + "問 達成！ バッジ獲得 🏅");
+    renderStats();
+  }
+}
+function renderGoal() {
+  const done = todayAnswered();
+  const pct = Math.min(100, Math.round(done / dailyGoal * 100));
+  $("goalSel").value = String(dailyGoal);
+  $("goalPct").textContent = pct + "%";
+  $("goalRingBar").style.strokeDashoffset = (282.74 * (1 - pct / 100)).toFixed(2);
+  $("goalRing").setAttribute("aria-valuenow", pct);
+  $("goalMsg").innerHTML = done >= dailyGoal
+    ? "🎉 <b>目標達成！</b> 今日は " + done + " / " + dailyGoal + " 問回答しました。すばらしい！"
+    : "今日は <b>" + done + " / " + dailyGoal + " 問</b> 回答済み。あと <b>" + (dailyGoal - done) + " 問</b> で達成です。";
+  $("goalDaysChip").textContent = "🏅 目標達成 " + (stats.goalDays || 0) + " 日";
+}
 function recordAnswer(correct) {
+  const prevAnswered = todayAnswered();
   stats.totalAnswered++; if (correct) stats.totalCorrect++;
   const k = todayKey();
   stats.log[k] = stats.log[k] || { answered: 0, correct: 0 };
   stats.log[k].answered++; if (correct) stats.log[k].correct++;
   store.set("stats", stats); renderStatus(); renderStats();
+  checkGoalCelebrate(prevAnswered); renderGoal();
 }
 function streak() {
   let n = 0; const d = new Date();
@@ -632,6 +768,7 @@ function renderStatus() {
   $("todayVal").textContent = t.answered;
   $("todayRate").textContent = t.answered ? "問・正答率" + Math.round(t.correct / t.answered * 100) + "%" : "問";
   $("streakVal").textContent = streak();
+  renderGoal();
 }
 const BADGES = [
   ["🌱 初正解", () => stats.totalCorrect >= 1],
@@ -647,6 +784,8 @@ const BADGES = [
   ["🧩 マッチングクリア", () => (stats.matchClears || 0) >= 1],
   ["📅 デイリー完了", () => (stats.dailyDone || 0) >= 1],
   ["🏅 デイリー5日", () => (stats.dailyDone || 0) >= 5],
+  ["🎯 今日の目標達成", () => (stats.goalDays || 0) >= 1],
+  ["🏆 目標達成7日", () => (stats.goalDays || 0) >= 7],
 ];
 function renderStats() {
   const rate = stats.totalAnswered ? Math.round(stats.totalCorrect / stats.totalAnswered * 100) : 0;
@@ -722,7 +861,7 @@ function renderQuiz() {
   const item = quizDeck[quizIdx];
   quizLocked = false;
   $("quizFeedback").className = "feedback"; $("quizFeedback").innerHTML = "";
-  $("quizNext").hidden = true;
+  $("quizNext").hidden = true; $("quizSpeakA").disabled = true;
   $("quizScore").textContent = quizScoreN;
   $("quizCombo").textContent = combo >= 2 ? "🔥" + combo + "コンボ" : "";
   if (!item) { showQuizResult(); return; }
@@ -768,7 +907,7 @@ function answerQuiz(btn, chosen) {
   $("quizScore").textContent = quizScoreN;
   $("quizCombo").textContent = combo >= 2 ? "🔥" + combo + "コンボ" : "";
   setProgress("quizProgress", (quizIdx + 1) / quizDeck.length * 100);
-  $("quizNext").hidden = false;
+  $("quizNext").hidden = false; $("quizSpeakA").disabled = !speechOk;
   $("quizNext").textContent = quizIdx + 1 >= quizDeck.length ? "結果を見る 🏆" : "次の問題 →";
   $("quizNext").focus();
 }
@@ -798,7 +937,7 @@ function renderTyping() {
   const item = typeDeck[typeIdx];
   typeLocked = false; hintLevel = 0;
   $("typeFeedback").className = "feedback"; $("typeFeedback").innerHTML = "";
-  $("typeHintBox").textContent = ""; $("typeNext").hidden = true;
+  $("typeHintBox").textContent = ""; $("typeNext").hidden = true; $("typeSpeakA").disabled = true;
   $("typeInput").value = ""; $("typeInput").disabled = false;
   $("typeScore").textContent = typeScoreN;
   if (!item) {
@@ -831,7 +970,7 @@ function checkTyping(reveal) {
   fb.append(document.createTextNode(item.exp || ""));
   $("typeScore").textContent = typeScoreN;
   setProgress("typeProgress", (typeIdx + 1) / typeDeck.length * 100);
-  $("typeNext").hidden = false;
+  $("typeNext").hidden = false; $("typeSpeakA").disabled = !speechOk;
   $("typeNext").textContent = typeIdx + 1 >= typeDeck.length ? "結果を見る" : "次の問題 →";
   $("typeNext").focus();
 }
@@ -851,6 +990,7 @@ $("typeRestart").addEventListener("click", typeReset);
 
 /* ===== マイカード ===== */
 function renderCustom() {
+  if ($("searchList")) renderSearch();
   $("customCount").textContent = custom.length;
   $("customEmpty").hidden = custom.length > 0;
   const ul = $("customList"); ul.innerHTML = "";
@@ -998,7 +1138,7 @@ function renderDaily() {
   const cur = dailyDeck[dailyIdx];
   dailyLocked = false;
   $("dailyFeedback").className = "feedback"; $("dailyFeedback").innerHTML = "";
-  $("dailyNext").hidden = true; $("dailyScore").textContent = dailyScoreN;
+  $("dailyNext").hidden = true; $("dailySpeakA").disabled = true; $("dailyScore").textContent = dailyScoreN;
   if (!cur) { dailyFinish(); return; }
   $("dailyPos").textContent = (dailyIdx + 1) + " / " + dailyDeck.length + " 問目";
   setProgress("dailyProgress", dailyIdx / dailyDeck.length * 100);
@@ -1038,7 +1178,7 @@ function answerDaily(btn, chosen) {
   fb.append(document.createTextNode(item.exp || ""));
   $("dailyScore").textContent = dailyScoreN;
   setProgress("dailyProgress", (dailyIdx + 1) / dailyDeck.length * 100);
-  $("dailyNext").hidden = false;
+  $("dailyNext").hidden = false; $("dailySpeakA").disabled = !speechOk;
   $("dailyNext").textContent = dailyIdx + 1 >= dailyDeck.length ? "結果を見る 🏆" : "次の問題 →";
   $("dailyNext").focus();
 }
@@ -1070,7 +1210,7 @@ function renderWeakQuiz() {
   const item = weakDeck[weakIdx];
   weakLocked = false;
   $("weakFeedback").className = "feedback"; $("weakFeedback").innerHTML = "";
-  $("weakNext").hidden = true; $("weakScore").textContent = weakScoreN;
+  $("weakNext").hidden = true; $("weakSpeakA").disabled = true; $("weakScore").textContent = weakScoreN;
   if (!item) {
     $("weakQ").textContent = weak.length === 0 ? "🎉 苦手ゼロ達成！全部克服しました。" : "復習おつかれさま！残りの苦手は " + weak.length + " 問です。";
     $("weakCat").textContent = ""; $("weakPos").textContent = ""; $("weakChoices").innerHTML = "";
@@ -1116,7 +1256,7 @@ function answerWeak(btn, chosen) {
   fb.append(document.createTextNode(item.exp || ""));
   $("weakScore").textContent = weakScoreN;
   setProgress("weakProgress", (weakIdx + 1) / weakDeck.length * 100);
-  $("weakNext").hidden = false;
+  $("weakNext").hidden = false; $("weakSpeakA").disabled = !speechOk;
   $("weakNext").textContent = weakIdx + 1 >= weakDeck.length ? "結果を見る" : "次の問題 →";
   $("weakNext").focus();
 }
@@ -1127,7 +1267,7 @@ $("weakClear").addEventListener("click", () => { weak = []; saveWeak(); toast("�
 
 /* ===== エクスポート / インポート ===== */
 $("exportBtn").addEventListener("click", () => {
-  const data = { app: "study-salt", version: 2, exportedAt: new Date().toISOString(), cards: custom };
+  const data = { app: "study-salt", version: 3, exportedAt: new Date().toISOString(), cards: custom };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url; a.download = "study-salt-cards.json";
@@ -1217,13 +1357,14 @@ $("timerSkip").addEventListener("click", () => {
 
 /* ===== モード・カテゴリ・テーマ・音 ===== */
 function setMode(m) {
-  mode = m;
+  mode = m; stopSpeak();
   document.querySelectorAll("nav.modes button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
-  ["flash", "quiz", "typing", "match", "daily", "weak", "add", "timer", "stats"].forEach((x) => { $("panel-" + x).hidden = x !== m; });
+  ["flash", "quiz", "typing", "match", "daily", "weak", "search", "add", "timer", "stats"].forEach((x) => { $("panel-" + x).hidden = x !== m; });
   if (m === "stats") renderStats();
   if (m === "daily") renderDailyStatus();
   if (m === "weak") { $("weakMain").hidden = true; $("weakHome").hidden = false; renderWeakHome(); }
   if (m === "typing" && typeDeck[typeIdx]) $("typeInput").focus();
+  if (m === "search") { renderSearch(); $("searchInput").focus(); }
 }
 document.querySelectorAll("nav.modes button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 function refreshDecks() { flashReset(false); quizReset(); typeReset(); matchReset(); }
@@ -1244,6 +1385,60 @@ function applySound() {
 }
 applySound();
 $("soundBtn").addEventListener("click", () => { soundOn = !soundOn; applySound(); if (soundOn) beep(660, .08, "triangle", .05); });
+
+/* ===== 今日の目標の設定 ===== */
+$("goalSel").addEventListener("change", () => {
+  dailyGoal = Number($("goalSel").value);
+  store.set("goal", dailyGoal);
+  renderGoal();
+  toast("🎯 今日の目標を " + dailyGoal + "問 に設定しました");
+  checkGoalCelebrate(0); renderGoal();
+});
+
+/* ===== 読み上げボタン配線 ===== */
+wireSpeak("flashSpeakQ", "flashSpeakA", () => flashDeck[flashIdx]);
+wireSpeak("quizSpeakQ", "quizSpeakA", () => quizDeck[quizIdx]);
+wireSpeak("typeSpeakQ", "typeSpeakA", () => typeDeck[typeIdx]);
+wireSpeak("dailySpeakQ", "dailySpeakA", () => dailyDeck[dailyIdx] && dailyDeck[dailyIdx].item);
+wireSpeak("weakSpeakQ", "weakSpeakA", () => weakDeck[weakIdx]);
+
+/* ===== カード検索 ===== */
+function allCards() { return [...BUILTIN, ...mineCards()]; }
+function renderSearch() {
+  const kw = $("searchInput").value.trim().toLowerCase();
+  const hits = allCards().filter((c) => !kw ||
+    [c.q, c.a, c.exp || "", c.cat, c.subCat || ""].join(" ").toLowerCase().includes(kw));
+  $("searchCount").textContent = hits.length + " 件" + (hits.length > 50 ? "（先頭50件を表示）" : "") +
+    (kw ? " — 「" + $("searchInput").value.trim() + "」" : " — 全カード");
+  const ul = $("searchList"); ul.innerHTML = "";
+  if (!hits.length) {
+    const li = document.createElement("li");
+    li.innerHTML = '<button type="button" disabled>見つかりませんでした。別のキーワードを試してください。</button>';
+    ul.appendChild(li); return;
+  }
+  hits.slice(0, 50).forEach((c) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button"); b.type = "button";
+    b.setAttribute("aria-label", "フラッシュカードで開く: " + c.q);
+    const chip = document.createElement("span"); chip.className = "chip";
+    chip.textContent = c.custom ? "マイカード・" + (c.subCat || "") : c.cat;
+    const q = document.createElement("b"); q.textContent = " " + c.q;
+    const ans = document.createElement("span"); ans.className = "ans"; ans.textContent = " → " + c.a;
+    b.append(chip, q, ans);
+    if (c.exp) { const ex = document.createElement("div"); ex.className = "exp"; ex.textContent = c.exp; b.appendChild(ex); }
+    b.addEventListener("click", () => jumpToCard(c));
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function jumpToCard(card) {
+  flashDeck = allCards();
+  const idx = flashDeck.findIndex((c) => c.q === card.q && c.a === card.a && c.cat === card.cat);
+  flashIdx = idx >= 0 ? idx : 0;
+  setMode("flash"); renderFlash();
+  toast("🃏 フラッシュカードで開きました");
+  $("panel-flash").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("searchInput").addEventListener("input", renderSearch);
 
 /* ===== キーボード ===== */
 document.addEventListener("keydown", (e) => {
@@ -1279,7 +1474,7 @@ function escapeHtml(s) {
 }
 
 /* ===== 初期化 ===== */
-renderStatus(); renderCustom(); refreshDecks(); renderTimer(); renderStats(); renderWeakHome(); renderDailyStatus();
+renderStatus(); renderCustom(); refreshDecks(); renderTimer(); renderStats(); renderWeakHome(); renderDailyStatus(); renderGoal(); renderSearch();
 })();
 </script>
 </body>
