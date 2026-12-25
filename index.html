@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study Salt — スタディソルト</title>
+<meta name="description" content="塩の結晶のように知識を結晶化する、インタラクティブな学習アプリ。フラッシュカード・4択クイズ・入力クイズ・ポモドーロタイマー。">
+<meta name="theme-color" content="#0ea5e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5 L88 50 L50 95 L12 50 Z' fill='%23f8fafc' stroke='%230ea5e9' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#eef6fb; --bg2:#fdf6e3; --panel:#ffffff; --panel2:#f3f9fd; --text:#12303f; --muted:#55707f;
+  --accent:#0284c7; --accent2:#f59e0b; --ok:#059669; --ng:#e11d48; --border:#d5e6f0;
+  --shadow:0 18px 45px rgba(2,80,120,.14); --radius:20px;
+}
+html[data-theme="dark"]{
+  --bg:#0b1622; --bg2:#171226; --panel:#122334; --panel2:#0f1e2e; --text:#eef7ff; --muted:#a7bfd0;
+  --accent:#38bdf8; --accent2:#fbbf24; --ok:#34d399; --ng:#fb7185; --border:#23405a;
+  --shadow:0 18px 45px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(820px 460px at 8% -8%, rgba(56,189,248,.30), transparent 60%),
+    radial-gradient(760px 460px at 96% 2%, rgba(245,158,11,.20), transparent 55%),
+    linear-gradient(160deg,var(--bg),var(--bg2));
+  padding:22px 14px 40px;
+}
+.wrap{width:min(920px,100%);margin:0 auto}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+h1{margin:0;font-size:clamp(30px,6vw,46px);line-height:1.05;letter-spacing:.01em}
+h1 .crystal{display:inline-block;color:var(--accent);animation:float 3.2s ease-in-out infinite}
+h1 .sub{display:block;font-size:14px;color:var(--muted);font-weight:700;letter-spacing:.1em;margin-top:7px}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(8deg)}}
+.head-actions{display:flex;gap:9px;flex-wrap:wrap}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;cursor:pointer;padding:11px 18px;
+  background:linear-gradient(180deg,#fde68a,var(--accent2));color:#3a2a00;
+  box-shadow:0 8px 22px rgba(245,158,11,.30);transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.05)} button:active{transform:translateY(1px) scale(.99)}
+button.ghost{background:var(--panel);color:var(--text);box-shadow:none;border:1px solid var(--border)}
+button.primary{background:linear-gradient(180deg,#7dd3fc,var(--accent));color:#fff;box-shadow:0 8px 22px rgba(2,132,199,.35)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.status{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+.stat .label{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.stat .value{font-size:clamp(20px,4vw,28px);font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .value small{font-size:13px;color:var(--muted)}
+.xpbar{height:10px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-top:7px}
+.xpbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .5s ease}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+nav.modes{display:flex;gap:8px;flex-wrap:wrap}
+nav.modes button{background:var(--panel2);color:var(--muted);box-shadow:none;border:1px solid var(--border);padding:10px 15px}
+nav.modes button[aria-selected="true"]{background:linear-gradient(180deg,#7dd3fc,var(--accent));color:#fff;border-color:transparent}
+select,input[type="text"],textarea{font:inherit;color:var(--text);background:var(--panel2);
+  border:1px solid var(--border);border-radius:12px;padding:11px 13px;width:100%}
+label{font-weight:800;font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+.panel[hidden]{display:none}
+.panel h2{margin:2px 0 6px;font-size:24px}
+.panel .desc{color:var(--muted);line-height:1.7;margin:0 0 16px}
+.progress{height:12px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:12px 0}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#7dd3fc);transition:width .4s ease}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-weight:700;font-size:14px}
+.chip{display:inline-block;background:rgba(14,165,233,.14);color:var(--accent);border:1px solid rgba(14,165,233,.35);
+  border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900}
+/* flashcard */
+.flash-scene{perspective:1200px;margin:16px 0}
+.flash-card{position:relative;width:100%;min-height:250px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.3,1.15);cursor:pointer}
+.flash-card.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px;overflow:hidden}
+.face.front{background:linear-gradient(150deg,#e0f2fe,#fff7ed);border:2px solid #bae6fd;color:#12303f}
+html[data-theme="dark"] .face.front{background:linear-gradient(150deg,#123650,#2b2110);border-color:#256b8f;color:#eef7ff}
+.face.back{background:linear-gradient(150deg,var(--accent),#0369a1);color:#fff;transform:rotateY(180deg)}
+.face::after{content:"◆";position:absolute;right:16px;top:10px;font-size:44px;opacity:.16}
+.face .q{font-size:clamp(24px,5vw,38px);font-weight:900;line-height:1.35;white-space:pre-wrap}
+.face .a{font-size:clamp(26px,5.5vw,42px);font-weight:900;line-height:1.3}
+.face .exp{line-height:1.7;opacity:.94;max-width:56ch}
+.face .tap{color:var(--muted);font-size:13px;font-weight:700}
+.face.back .tap{color:rgba(255,255,255,.8)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.center{justify-content:center}.row.between{justify-content:space-between}
+.btn-ok{background:linear-gradient(180deg,#6ee7b7,var(--ok));color:#fff;box-shadow:0 8px 22px rgba(5,150,105,.3)}
+.btn-ng{background:linear-gradient(180deg,#fda4af,var(--ng));color:#fff;box-shadow:0 8px 22px rgba(225,29,72,.28)}
+/* quiz */
+.quiz-q{font-size:clamp(21px,4.4vw,30px);font-weight:900;line-height:1.45;margin:14px 0 18px;white-space:pre-wrap}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.choice{text-align:left;background:var(--panel2);color:var(--text);border:2px solid var(--border);box-shadow:none;
+  border-radius:16px;padding:15px 16px;font-size:17px;display:flex;gap:11px;align-items:center}
+.choice .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--panel);border:1px solid var(--border);
+  display:grid;place-items:center;font-size:14px}
+.choice:hover{border-color:var(--accent)}
+.choice.correct{background:rgba(5,150,105,.16);border-color:var(--ok);animation:pop .45s ease}
+.choice.wrong{background:rgba(225,29,72,.13);border-color:var(--ng);animation:shake .45s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.feedback{margin-top:16px;border-radius:16px;padding:15px 17px;line-height:1.75;display:none}
+.feedback.show{display:block}
+.feedback.good{background:rgba(5,150,105,.13);border:1px solid var(--ok)}
+.feedback.bad{background:rgba(225,29,72,.10);border:1px solid var(--ng)}
+.feedback b{font-size:18px}
+.combo{color:var(--accent2);font-weight:900}
+.result{text-align:center;padding:10px 0}
+.result .big{font-size:clamp(38px,8vw,58px);font-weight:900;margin:8px 0}
+.review{text-align:left;margin:16px auto;max-width:640px}
+.review li{margin:9px 0;line-height:1.65}
+/* typing */
+.typing-row{display:flex;gap:10px;flex-wrap:wrap}
+.typing-row input{flex:1;min-width:220px;font-size:19px}
+.hintbox{color:var(--muted);line-height:1.7;margin-top:12px}
+/* form/list */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+.custom-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px}
+.custom-list li{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--panel2);
+  border:1px solid var(--border);border-radius:14px;padding:12px 14px;line-height:1.55}
+.custom-list .del{padding:7px 13px;font-size:13px}
+/* timer */
+.timer-face{text-align:center;padding:8px 0 4px}
+.timer-time{font-size:clamp(58px,14vw,96px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:.02em}
+.timer-mode{font-weight:900;color:var(--accent);letter-spacing:.14em}
+.timer-ring{height:14px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:18px 0}
+.timer-ring>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s linear}
+/* stats */
+.chart{display:flex;align-items:flex-end;gap:10px;height:170px;padding:14px 6px 0;border-bottom:2px solid var(--border)}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:7px;min-width:0}
+.bar{width:min(44px,80%);min-height:4px;border-radius:9px 9px 0 0;background:linear-gradient(180deg,#7dd3fc,var(--accent));
+  position:relative;transition:height .5s ease}
+.bar .n{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-weight:900;font-size:13px}
+.bar-label{font-size:12px;color:var(--muted);font-weight:800;padding-bottom:8px;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.badge{border:1px solid var(--border);background:var(--panel2);border-radius:999px;padding:8px 13px;font-weight:800;color:var(--muted)}
+.badge.on{background:linear-gradient(180deg,#fef3c7,#fde68a);color:#713f12;border-color:#f59e0b}
+footer{color:var(--muted);font-size:13px;line-height:1.8;text-align:center;margin-top:8px}
+kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-family:inherit;font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--text);color:var(--bg);
+  padding:12px 20px;border-radius:999px;font-weight:900;box-shadow:var(--shadow);transition:transform .35s ease;z-index:20;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+@media (max-width:640px){
+  .status{grid-template-columns:repeat(2,1fr)}
+  .choices{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .card{padding:16px}
+  .flash-card{min-height:230px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><span class="crystal" aria-hidden="true">◆</span> Study Salt<span class="sub">スタディソルト — 知識を結晶化しよう</span></h1>
+  <div class="head-actions">
+    <button id="soundBtn" class="ghost" type="button" aria-pressed="true">🔊 音: オン</button>
+    <button id="themeBtn" class="ghost" type="button" aria-label="ライト／ダークテーマを切り替える">🌙 ダーク</button>
+  </div>
+</header>
+
+<section class="status" aria-label="学習ステータス">
+  <div class="stat"><div class="label">Level</div><div class="value" id="levelVal">1</div>
+    <div class="xpbar" aria-hidden="true"><i id="xpFill"></i></div></div>
+  <div class="stat"><div class="label">XP</div><div class="value"><span id="xpVal">0</span> <small id="xpNext"></small></div></div>
+  <div class="stat"><div class="label">今日の回答</div><div class="value"><span id="todayVal">0</span> <small id="todayRate"></small></div></div>
+  <div class="stat"><div class="label">連続学習</div><div class="value"><span id="streakVal">0</span> <small>日 🔥</small></div></div>
+</section>
+
+<section class="card">
+  <div class="toolbar">
+    <nav class="modes" role="tablist" aria-label="学習モード">
+      <button type="button" role="tab" data-mode="flash" aria-selected="true">🃏 フラッシュカード</button>
+      <button type="button" role="tab" data-mode="quiz" aria-selected="false">🎯 4択クイズ</button>
+      <button type="button" role="tab" data-mode="typing" aria-selected="false">⌨️ 入力クイズ</button>
+      <button type="button" role="tab" data-mode="add" aria-selected="false">➕ カード追加</button>
+      <button type="button" role="tab" data-mode="timer" aria-selected="false">🍅 タイマー</button>
+      <button type="button" role="tab" data-mode="stats" aria-selected="false">📊 統計</button>
+    </nav>
+    <div style="min-width:170px">
+      <label for="catSel">カテゴリ</label>
+      <select id="catSel" aria-label="カテゴリを選ぶ">
+        <option value="all">すべて</option>
+        <option value="英語">英語</option>
+        <option value="漢字">漢字</option>
+        <option value="数学">数学</option>
+        <option value="理科">理科</option>
+        <option value="社会">社会</option>
+        <option value="マイカード">マイカード</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<!-- フラッシュカード -->
+<section class="card panel" id="panel-flash" aria-label="フラッシュカード">
+  <h2>🃏 フラッシュカード</h2>
+  <p class="desc">カードをクリック（または <kbd>Space</kbd>）でめくります。覚えたら「覚えた」、あやしければ「まだ」で仕分けましょう。<kbd>←</kbd><kbd>→</kbd> で移動できます。</p>
+  <div class="meta"><span id="flashPos"></span><span id="flashKnown"></span></div>
+  <div class="progress" role="progressbar" aria-label="覚えた進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="flashProgress"><i></i></div>
+  <div class="flash-scene">
+    <div class="flash-card" id="flashCard" tabindex="0" role="button" aria-label="カードをめくる">
+      <div class="face front"><span class="chip" id="flashCat"></span><div class="q" id="flashQ"></div><div class="tap">クリック / Space で答えを見る</div></div>
+      <div class="face back"><div class="a" id="flashA"></div><div class="exp" id="flashExp"></div><div class="tap">クリック / Space で問題に戻る</div></div>
+    </div>
+  </div>
+  <div class="row center">
+    <button type="button" class="ghost" id="flashPrev">← 前へ</button>
+    <button type="button" class="btn-ng" id="flashStill">まだ…</button>
+    <button type="button" class="btn-ok" id="flashGot">覚えた！</button>
+    <button type="button" class="ghost" id="flashNext">次へ →</button>
+    <button type="button" class="ghost" id="flashShuffle">🔀 シャッフル</button>
+  </div>
+</section>
+
+<!-- 4択クイズ -->
+<section class="card panel" id="panel-quiz" aria-label="4択クイズ" hidden>
+  <h2>🎯 4択クイズ</h2>
+  <p class="desc">正しい答えを選んでください。キー <kbd>1</kbd>〜<kbd>4</kbd> でも選べます。連続正解でコンボボーナスXP！</p>
+  <div id="quizMain">
+    <div class="meta"><span id="quizPos"></span><span>スコア <b id="quizScore">0</b>　<span class="combo" id="quizCombo"></span></span></div>
+    <div class="progress" role="progressbar" aria-label="クイズ進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quizProgress"><i></i></div>
+    <span class="chip" id="quizCat"></span>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="choices" id="quizChoices"></div>
+    <div class="feedback" id="quizFeedback" role="status"></div>
+    <div class="row" style="margin-top:16px">
+      <button type="button" class="primary" id="quizNext" hidden>次の問題 →</button>
+      <button type="button" class="ghost" id="quizRestart">最初から</button>
+    </div>
+  </div>
+  <div id="quizResult" class="result" hidden>
+    <div style="font-size:52px" aria-hidden="true">🏆</div>
+    <div class="big" id="resultScore"></div>
+    <p class="desc" id="resultMsg"></p>
+    <div class="review" id="reviewBox"></div>
+    <button type="button" class="primary" id="quizAgain">もう一度挑戦</button>
+  </div>
+</section>
+
+<!-- 入力クイズ -->
+<section class="card panel" id="panel-typing" aria-label="入力クイズ" hidden>
+  <h2>⌨️ 入力クイズ</h2>
+  <p class="desc">答えを入力して <kbd>Enter</kbd>。思い出して書く（想起練習）のが一番定着します。困ったらヒントをどうぞ。</p>
+  <div class="meta"><span id="typePos"></span><span>正解 <b id="typeScore">0</b></span></div>
+  <div class="progress" role="progressbar" aria-label="入力クイズ進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="typeProgress"><i></i></div>
+  <span class="chip" id="typeCat"></span>
+  <div class="quiz-q" id="typeQ"></div>
+  <div class="typing-row">
+    <input type="text" id="typeInput" placeholder="答えを入力…" aria-label="答えを入力" autocomplete="off">
+    <button type="button" class="primary" id="typeCheck">判定</button>
+    <button type="button" class="ghost" id="typeHint">💡 ヒント</button>
+    <button type="button" class="ghost" id="typeSkip">答えを見る</button>
+  </div>
+  <div class="hintbox" id="typeHintBox" role="status"></div>
+  <div class="feedback" id="typeFeedback" role="status"></div>
+  <div class="row" style="margin-top:16px">
+    <button type="button" class="primary" id="typeNext" hidden>次の問題 →</button>
+    <button type="button" class="ghost" id="typeRestart">最初から</button>
+  </div>
+</section>
+
+<!-- カード追加 -->
+<section class="card panel" id="panel-add" aria-label="カード追加" hidden>
+  <h2>➕ マイカードを追加</h2>
+  <p class="desc">自分で作った問題はブラウザに保存され、フラッシュカード・クイズ・入力クイズの「マイカード」カテゴリで使えます。</p>
+  <form id="addForm">
+    <div class="form-grid">
+      <div class="full"><label for="addQ">問題</label><input type="text" id="addQ" required placeholder="例: 「塩」の英語は？"></div>
+      <div><label for="addA">答え</label><input type="text" id="addA" required placeholder="例: salt"></div>
+      <div><label for="addCat">カテゴリ</label>
+        <select id="addCat"><option>英語</option><option>漢字</option><option>数学</option><option>理科</option><option>社会</option><option>その他</option></select></div>
+      <div class="full"><label for="addExp">解説（任意）</label><input type="text" id="addExp" placeholder="例: study + salt = studysalt"></div>
+    </div>
+    <div class="row" style="margin-top:16px"><button type="submit" class="primary">カードを追加</button></div>
+  </form>
+  <h3 style="margin:22px 0 4px">マイカード一覧（<span id="customCount">0</span>枚）</h3>
+  <ul class="custom-list" id="customList"></ul>
+  <p class="desc" id="customEmpty">まだカードがありません。最初の1枚を作ってみましょう。</p>
+</section>
+
+<!-- タイマー -->
+<section class="card panel" id="panel-timer" aria-label="学習タイマー" hidden>
+  <h2>🍅 ポモドーロタイマー</h2>
+  <p class="desc">25分集中 → 5分休憩。集中が終わったら音でお知らせします。</p>
+  <div class="timer-face">
+    <div class="timer-mode" id="timerMode">集中タイム</div>
+    <div class="timer-time" id="timerTime" aria-live="off">25:00</div>
+    <div class="meta" style="justify-content:center"><span id="timerSets">完了セット: 0</span></div>
+    <div class="timer-ring" aria-hidden="true"><i id="timerFill" style="width:100%"></i></div>
+    <div class="row center">
+      <button type="button" class="primary" id="timerToggle">▶ スタート</button>
+      <button type="button" class="ghost" id="timerReset">リセット</button>
+      <button type="button" class="ghost" id="timerSkip">休憩へスキップ</button>
+    </div>
+  </div>
+</section>
+
+<!-- 統計 -->
+<section class="card panel" id="panel-stats" aria-label="学習統計" hidden>
+  <h2>📊 学習ログと統計</h2>
+  <p class="desc" id="statsSummary"></p>
+  <h3>直近7日の回答数</h3>
+  <div class="chart" id="chart" role="img" aria-label="直近7日の回答数の棒グラフ"></div>
+  <h3 style="margin-top:26px">バッジ</h3>
+  <div class="badges" id="badges"></div>
+</section>
+
+<footer>
+  Study Salt ◆ 塩の結晶みたいに、知識を少しずつ結晶化しよう。<br>
+  データ（XP・ログ・マイカード）はこのブラウザの localStorage に保存されます。
+</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("studysalt-" + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem("studysalt-" + k, JSON.stringify(v)); } catch (_) {} },
+};
+
+/* ===== 問題データ: [問題, 答え, [選択肢4つ], 解説, ヒント] ===== */
+const RAW = {
+"英語": [
+["「りんご」を英語で言うと？","apple",["apple","banana","grape","peach"],"apple は「りんご」。an apple a day…（1日1個のりんご）","a から始まる5文字"],
+["「塩」を英語で言うと？","salt",["sugar","salt","pepper","flour"],"salt は「塩」。study + salt = studysalt！","s から始まる4文字"],
+["「勉強する」を英語で言うと？","study",["sleep","study","run","sing"],"study は「勉強する・学習」。","s から始まる5文字"],
+["「図書館」を英語で言うと？","library",["hospital","station","library","museum"],"library は「図書館」。本を借りる場所。","l から始まる7文字"],
+["「昨日」を英語で言うと？","yesterday",["tomorrow","today","yesterday","tonight"],"yesterday は「昨日」、tomorrow は「明日」。","y から始まる9文字"],
+["「美しい」を英語で言うと？","beautiful",["careful","beautiful","useful","powerful"],"beautiful は「美しい」。スペルに注意。","b から始まる9文字"],
+["「質問」を英語で言うと？","question",["answer","question","problem","letter"],"question は「質問」、answer は「答え」。","q から始まる8文字"],
+["「旅行」を英語で言うと？","trip",["trip","map","ticket","hotel"],"trip は「旅行」。have a nice trip!（よい旅を）","t から始まる4文字"],
+["「水」を英語で言うと？","water",["fire","water","wind","earth"],"water は「水」。化学式は H₂O。","w から始まる5文字"],
+["「友達」を英語で言うと？","friend",["family","teacher","friend","student"],"friend は「友達」。friendly は「親しみやすい」。","f から始まる6文字"],
+["「難しい」を英語で言うと？","difficult",["easy","difficult","simple","happy"],"difficult は「難しい」。反対は easy。","d から始まる9文字"],
+["「結晶」を英語で言うと？","crystal",["diamond","crystal","glass","stone"],"crystal は「結晶・水晶」。塩の結晶は salt crystal。","c から始まる7文字"],
+],
+"漢字": [
+["「曖昧」の読み方は？","あいまい",["あいまい","あいみ","えいまい","あんまい"],"曖昧（あいまい）は「はっきりしないこと」。","「あ」から始まる4文字"],
+["「相殺」の読み方は？","そうさい",["そうさつ","そうさい","あいさつ","そうせつ"],"相殺（そうさい）は「差し引きゼロになること」。「そうさつ」と読みがち。","「そう」から始まる"],
+["「一期一会」の読み方は？","いちごいちえ",["いっきいっかい","いちごいちえ","いちきいちえ","ひとときひとえ"],"一期一会（いちごいちえ）は茶道の言葉で「一生に一度の出会い」。","「いちご」から始まる"],
+["「脆弱」の読み方は？","ぜいじゃく",["きじゃく","ぜいじゃく","せいじゃく","もろよわ"],"脆弱（ぜいじゃく）は「もろくて弱いこと」。セキュリティ用語でも使われます。","「ぜ」から始まる"],
+["「汎用」の読み方は？","はんよう",["ぼんよう","はんよう","はんゆう","ばんよう"],"汎用（はんよう）は「広くいろいろな用途に使えること」。","「はん」から始まる"],
+["「刹那」の読み方は？","せつな",["さつな","せつな","せちな","さちな"],"刹那（せつな）は「きわめて短い時間」。","「せ」から始まる3文字"],
+["「憧憬」の読み方は？","どうけい",["しょうけい","どうけい","とうけい","しょうきょう"],"憧憬（どうけい）は「あこがれること」。「しょうけい」は誤読。","「どう」から始まる"],
+["「早急」の正しい読み方は？","さっきゅう",["そうきゅう","さっきゅう","はやきゅう","そうきゅう・さっきゅう両方可"],"本来は「さっきゅう」。近年は「そうきゅう」も広く使われますが、試験では「さっきゅう」。","「さっ」から始まる"],
+["「代替」の読み方は？","だいたい",["だいがえ","だいたい","たいだい","だいてい"],"代替（だいたい）は「代わりに使うこと」。「だいがえ」は誤読。","「だい」から始まる"],
+["「遵守」の読み方は？","じゅんしゅ",["そんしゅ","じゅんしゅ","じゅんす","そんす"],"遵守（じゅんしゅ）は「決まりを守ること」。","「じゅん」から始まる"],
+["「捏造」の読み方は？","ねつぞう",["でつぞう","ねつぞう","ねっぞう","でっぞう"],"捏造（ねつぞう）は「事実でないことを作り上げること」。","「ね」から始まる"],
+["「塩梅」の読み方は？","あんばい",["えんばい","あんばい","しおうめ","あんめ"],"塩梅（あんばい）は「具合・加減」。塩と梅酢の加減が語源。","「あん」から始まる"],
+],
+"数学": [
+["7 × 8 = ?","56",["54","56","63","48"],"7×8=56。九九の「しちはごじゅうろく」。","50台の数"],
+["12 + 35 = ?","47",["45","47","57","42"],"12+35=47。","40台の数"],
+["100 − 37 = ?","63",["73","63","67","53"],"100−37=63。","60台の数"],
+["144 ÷ 12 = ?","12",["11","12","14","16"],"144÷12=12。12×12=144。","12の2乗が144"],
+["3² + 4² = ?","25",["14","25","49","7"],"9+16=25。3-4-5の直角三角形（三平方の定理）。","5の2乗"],
+["1/2 + 1/3 = ?","5/6",["2/5","5/6","1/6","2/6"],"通分すると 3/6+2/6=5/6。","分母は6"],
+["x + 7 = 15 のとき x = ?","8",["7","8","9","22"],"x=15−7=8。","15から7を引く"],
+["半径3の円の面積は？（πを使う）","9π",["6π","9π","12π","3π"],"面積=πr²=π×3²=9π。","πr²"],
+["15% は小数で表すと？","0.15",["1.5","0.15","0.015","15.0"],"15% = 15/100 = 0.15。","100で割る"],
+["素数はどれ？","17",["15","17","21","27"],"17は1と17でしか割り切れない素数。15=3×5、21=3×7、27=3³。","奇数で3の倍数でないもの"],
+["平均: 4, 8, 6, 10 の平均は？","7",["6","7","8","28"],"合計28÷4=7。","合計は28"],
+["2³ × 2² = ?","32",["16","32","64","12"],"2⁵=32。指数は足し算: 3+2=5。","2の5乗"],
+],
+"理科": [
+["水の化学式は？","H₂O",["CO₂","H₂O","O₂","NaCl"],"水は水素2つと酸素1つで H₂O。","水素と酸素"],
+["食塩（塩化ナトリウム）の化学式は？","NaCl",["NaCl","KCl","CaCO₃","HCl"],"塩化ナトリウムは NaCl。ナトリウム(Na)と塩素(Cl)。","NaとCl"],
+["植物が光を使って養分を作る働きを何という？","光合成",["呼吸","光合成","蒸散","発酵"],"光合成で二酸化炭素と水からデンプンと酸素ができます。","「光」から始まる"],
+["地球が太陽の周りを回ることを何という？","公転",["自転","公転","回転","周回"],"公転は約1年、自転は約1日。","「公」から始まる"],
+["音が伝わる速さは、空気中でおよそ毎秒何m？","340m",["34m","340m","3400m","3m"],"音速は約340m/秒（気温15℃）。光は約30万km/秒。","3桁の数"],
+["電気を通す物質はどれ？","銅",["ゴム","ガラス","銅","木"],"銅などの金属は電気を通す導体。","金属を選ぶ"],
+["人間の体で血液を全身に送る器官は？","心臓",["肺","肝臓","心臓","腎臓"],"心臓のポンプ作用で血液が循環します。","胸の左側にある"],
+["氷が水になる変化を何という？","融解",["蒸発","融解","凝固","昇華"],"固体→液体は融解。液体→気体は蒸発（気化）。","「融」から始まる"],
+["太陽系で最も大きい惑星は？","木星",["土星","木星","地球","火星"],"木星は地球の約11倍の直径があります。","縞模様と大赤斑"],
+["酸性の水溶液で青色リトマス紙はどうなる？","赤色になる",["青色のまま","赤色になる","黄色になる","色が消える"],"酸性では青→赤、アルカリ性では赤→青。","酸性は赤"],
+["力の単位は？","ニュートン",["ジュール","ワット","ニュートン","パスカル"],"力はニュートン(N)。ジュールはエネルギー、ワットは仕事率。","記号はN"],
+["塩水から塩を取り出す方法は？","蒸発させる",["ろ過する","蒸発させる","冷やす","磁石を使う"],"水を蒸発させると塩の結晶が残ります。海水からの製塩の基本。","水をなくす"],
+],
+"社会": [
+["日本の首都は？","東京",["京都","東京","大阪","名古屋"],"日本の首都は東京。","関東地方"],
+["フランスの首都は？","パリ",["ロンドン","パリ","ベルリン","ローマ"],"フランスの首都はパリ。エッフェル塔があります。","エッフェル塔の街"],
+["世界で最も長い川は？（一般に）","ナイル川",["アマゾン川","ナイル川","ミシシッピ川","長江"],"ナイル川は約6,650kmで世界最長とされます。","アフリカを流れる"],
+["鎌倉幕府を開いた人物は？","源頼朝",["平清盛","源頼朝","足利尊氏","徳川家康"],"源頼朝が1192年ごろ鎌倉幕府を開きました。","源氏"],
+["日本国憲法が施行された年は？","1947年",["1945年","1946年","1947年","1951年"],"1946年公布、1947年5月3日施行。5月3日は憲法記念日。","終戦の2年後"],
+["日本で最も面積が大きい都道府県は？","北海道",["岩手県","北海道","長野県","福島県"],"北海道は約8.3万km²で最大。","北の大地"],
+["三権分立の三権は、立法・行政と何？","司法",["軍事","司法","外交","経済"],"立法（国会）・行政（内閣）・司法（裁判所）。","裁判所が担当"],
+["赤道が通る大陸はどれ？","アフリカ大陸",["ヨーロッパ大陸","アフリカ大陸","オーストラリア大陸","南極大陸"],"赤道はアフリカ大陸や南アメリカ大陸を通ります。","サハラ砂漠がある"],
+["江戸幕府を開いた人物は？","徳川家康",["織田信長","豊臣秀吉","徳川家康","徳川吉宗"],"徳川家康が1603年に江戸幕府を開きました。","関ヶ原の戦いの勝者"],
+["日本の国会は衆議院と何院？","参議院",["貴族院","参議院","上院","評議院"],"衆議院と参議院の二院制です。","「参」から始まる"],
+["オーストラリアの首都は？","キャンベラ",["シドニー","キャンベラ","メルボルン","パース"],"首都はキャンベラ。シドニーは最大の都市ですが首都ではありません。","シドニーではない"],
+["日本海側と太平洋側を分ける山脈を何という？（本州中央）","日本アルプス",["富士山脈","日本アルプス","奥羽山脈","紀伊山地"],"飛騨・木曽・赤石山脈を合わせて日本アルプスと呼びます。","アルプス"],
+],
+};
+const BUILTIN = [];
+for (const [cat, rows] of Object.entries(RAW)) {
+  rows.forEach((r, i) => BUILTIN.push({ id: cat + "-" + i, cat, q: r[0], a: r[1], choices: r[2], exp: r[3], hint: r[4], custom: false }));
+}
+
+/* ===== 状態 ===== */
+let custom = store.get("custom", []);
+let stats = store.get("stats", { xp: 0, totalAnswered: 0, totalCorrect: 0, bestCombo: 0, log: {} });
+let soundOn = store.get("sound", true);
+let mode = "flash";
+const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const todayKey = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+function pool() {
+  const cat = $("catSel").value;
+  const mine = custom.map((c, i) => ({ id: "custom-" + i, cat: "マイカード", subCat: c.cat, q: c.q, a: c.a, choices: null, exp: c.exp || "", hint: "答えは " + [...c.a].length + " 文字", custom: true }));
+  if (cat === "マイカード") return mine;
+  if (cat === "all") return [...BUILTIN, ...mine];
+  return BUILTIN.filter((x) => x.cat === cat);
+}
+function choicesFor(item) {
+  if (item.choices) return shuffle(item.choices);
+  const others = shuffle([...BUILTIN.map((x) => x.a), ...custom.map((x) => x.a)].filter((a) => a !== item.a));
+  return shuffle([item.a, ...others.slice(0, 3)]);
+}
+
+/* ===== 音・トースト ===== */
+let audioCtx = null;
+function beep(freq, dur = 0.1, type = "sine", gain = 0.05, delay = 0) {
+  if (!soundOn) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime + delay;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur);
+  } catch (_) {}
+}
+const sndGood = () => { beep(660, .1, "triangle", .055); beep(990, .14, "triangle", .055, .09); };
+const sndBad = () => beep(196, .2, "sawtooth", .04);
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ===== XP・統計・バッジ ===== */
+const levelOf = (xp) => Math.floor(Math.sqrt(xp / 100)) + 1;
+const xpForLevel = (lv) => (lv - 1) * (lv - 1) * 100;
+function gainXp(n) {
+  const before = levelOf(stats.xp);
+  stats.xp += n; store.set("stats", stats);
+  const after = levelOf(stats.xp);
+  if (after > before) { toast("🎉 レベルアップ！ Lv." + after); beep(880, .15, "triangle", .06); beep(1320, .2, "triangle", .06, .12); }
+  renderStatus();
+}
+function recordAnswer(correct) {
+  stats.totalAnswered++; if (correct) stats.totalCorrect++;
+  const k = todayKey();
+  stats.log[k] = stats.log[k] || { answered: 0, correct: 0 };
+  stats.log[k].answered++; if (correct) stats.log[k].correct++;
+  store.set("stats", stats); renderStatus(); renderStats();
+}
+function streak() {
+  let n = 0; const d = new Date();
+  if (!stats.log[todayKey(d)]) d.setDate(d.getDate() - 1);
+  while (stats.log[todayKey(d)] && stats.log[todayKey(d)].answered > 0) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function renderStatus() {
+  const lv = levelOf(stats.xp);
+  $("levelVal").textContent = lv;
+  $("xpVal").textContent = stats.xp;
+  const cur = xpForLevel(lv), next = xpForLevel(lv + 1);
+  $("xpNext").textContent = "/ 次まで " + (next - stats.xp) + " XP";
+  $("xpFill").style.width = Math.min(100, (stats.xp - cur) / (next - cur) * 100) + "%";
+  const t = stats.log[todayKey()] || { answered: 0, correct: 0 };
+  $("todayVal").textContent = t.answered;
+  $("todayRate").textContent = t.answered ? "問・正答率" + Math.round(t.correct / t.answered * 100) + "%" : "問";
+  $("streakVal").textContent = streak();
+}
+const BADGES = [
+  ["🌱 初正解", () => stats.totalCorrect >= 1],
+  ["🔟 10問回答", () => stats.totalAnswered >= 10],
+  ["💯 50問回答", () => stats.totalAnswered >= 50],
+  ["🎯 30問正解", () => stats.totalCorrect >= 30],
+  ["🔥 5コンボ", () => stats.bestCombo >= 5],
+  ["⚡ 10コンボ", () => stats.bestCombo >= 10],
+  ["◆ Lv.3到達", () => levelOf(stats.xp) >= 3],
+  ["👑 Lv.5到達", () => levelOf(stats.xp) >= 5],
+  ["📅 3日連続", () => streak() >= 3],
+  ["✏️ マイカード作成", () => custom.length >= 1],
+];
+function renderStats() {
+  const rate = stats.totalAnswered ? Math.round(stats.totalCorrect / stats.totalAnswered * 100) : 0;
+  $("statsSummary").textContent = "累計 " + stats.totalAnswered + " 問回答・" + stats.totalCorrect + " 問正解（正答率 " + rate + "%）・最高コンボ " + stats.bestCombo + "・連続学習 " + streak() + " 日。";
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+  const vals = days.map((d) => (stats.log[todayKey(d)] || { answered: 0 }).answered);
+  const max = Math.max(1, ...vals);
+  $("chart").innerHTML = days.map((d, i) =>
+    '<div class="bar-col"><div class="bar" style="height:' + Math.max(3, vals[i] / max * 78) + '%"><span class="n">' + vals[i] + '</span></div>' +
+    '<div class="bar-label">' + (d.getMonth() + 1) + "/" + d.getDate() + " (" + "日月火水木金土"[d.getDay()] + ")</div></div>").join("");
+  $("chart").setAttribute("aria-label", "直近7日の回答数: " + vals.join(", "));
+  $("badges").innerHTML = BADGES.map(([name, fn]) => '<span class="badge' + (fn() ? " on" : "") + '">' + name + (fn() ? " ✓" : "") + "</span>").join("");
+}
+
+/* ===== フラッシュカード ===== */
+let flashDeck = [], flashIdx = 0, flashFlipped = false, knownSet = new Set(), xpGivenSet = new Set();
+function flashReset(shuffled) {
+  flashDeck = pool(); if (shuffled) flashDeck = shuffle(flashDeck);
+  flashIdx = 0; knownSet = new Set(); renderFlash();
+}
+function renderFlash() {
+  const card = flashDeck[flashIdx];
+  flashFlipped = false; $("flashCard").classList.remove("flipped");
+  if (!card) {
+    $("flashQ").textContent = "カードがありません"; $("flashA").textContent = "—";
+    $("flashExp").textContent = "「カード追加」からマイカードを作ってみましょう。";
+    $("flashCat").textContent = ""; $("flashPos").textContent = "0 / 0"; $("flashKnown").textContent = "";
+    setProgress("flashProgress", 0); return;
+  }
+  $("flashCat").textContent = card.custom ? "マイカード・" + (card.subCat || "") : card.cat;
+  $("flashQ").textContent = card.q; $("flashA").textContent = card.a; $("flashExp").textContent = card.exp || "";
+  $("flashPos").textContent = (flashIdx + 1) + " / " + flashDeck.length + " 枚目";
+  $("flashKnown").textContent = "覚えた " + knownSet.size + " / " + flashDeck.length + " 枚";
+  setProgress("flashProgress", flashDeck.length ? knownSet.size / flashDeck.length * 100 : 0);
+}
+function setProgress(id, pct) {
+  const el = $(id); el.querySelector("i").style.width = pct + "%"; el.setAttribute("aria-valuenow", Math.round(pct));
+}
+function flipFlash() {
+  if (!flashDeck.length) return;
+  flashFlipped = !flashFlipped;
+  $("flashCard").classList.toggle("flipped", flashFlipped);
+  beep(flashFlipped ? 740 : 520, .06, "sine", .03);
+}
+function flashMove(d) {
+  if (!flashDeck.length) return;
+  flashIdx = (flashIdx + d + flashDeck.length) % flashDeck.length; renderFlash();
+}
+$("flashCard").addEventListener("click", flipFlash);
+$("flashPrev").addEventListener("click", () => flashMove(-1));
+$("flashNext").addEventListener("click", () => flashMove(1));
+$("flashShuffle").addEventListener("click", () => { flashReset(true); toast("🔀 シャッフルしました"); });
+$("flashGot").addEventListener("click", () => {
+  const card = flashDeck[flashIdx]; if (!card) return;
+  knownSet.add(card.id);
+  if (!xpGivenSet.has(card.id)) { xpGivenSet.add(card.id); gainXp(2); }
+  sndGood();
+  if (knownSet.size === flashDeck.length) toast("🎉 全カード「覚えた」！すごい！");
+  flashMove(1);
+});
+$("flashStill").addEventListener("click", () => { const c = flashDeck[flashIdx]; if (c) knownSet.delete(c.id); flashMove(1); });
+
+/* ===== 4択クイズ ===== */
+let quizDeck = [], quizIdx = 0, quizScoreN = 0, combo = 0, quizWrong = [], quizLocked = false;
+function quizReset() {
+  quizDeck = shuffle(pool()).slice(0, 10);
+  quizIdx = 0; quizScoreN = 0; combo = 0; quizWrong = [];
+  $("quizResult").hidden = true; $("quizMain").hidden = false;
+  renderQuiz();
+}
+function renderQuiz() {
+  const item = quizDeck[quizIdx];
+  quizLocked = false;
+  $("quizFeedback").className = "feedback"; $("quizFeedback").innerHTML = "";
+  $("quizNext").hidden = true;
+  $("quizScore").textContent = quizScoreN;
+  $("quizCombo").textContent = combo >= 2 ? "🔥" + combo + "コンボ" : "";
+  if (!item) { showQuizResult(); return; }
+  $("quizPos").textContent = (quizIdx + 1) + " / " + quizDeck.length + " 問目";
+  setProgress("quizProgress", quizIdx / quizDeck.length * 100);
+  $("quizCat").textContent = item.custom ? "マイカード・" + (item.subCat || "") : item.cat;
+  $("quizQ").textContent = item.q;
+  $("quizChoices").innerHTML = "";
+  choicesFor(item).forEach((c, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice";
+    b.innerHTML = '<span class="num">' + (i + 1) + "</span><span></span>";
+    b.lastChild.textContent = c;
+    b.setAttribute("aria-label", "選択肢" + (i + 1) + ": " + c);
+    b.addEventListener("click", () => answerQuiz(b, c));
+    $("quizChoices").appendChild(b);
+  });
+}
+function answerQuiz(btn, chosen) {
+  if (quizLocked) return; quizLocked = true;
+  const item = quizDeck[quizIdx];
+  const correct = chosen === item.a;
+  [...$("quizChoices").children].forEach((b) => {
+    b.disabled = true;
+    if (b.lastChild.textContent === item.a) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+  });
+  recordAnswer(correct);
+  const fb = $("quizFeedback");
+  if (correct) {
+    combo++; quizScoreN++;
+    stats.bestCombo = Math.max(stats.bestCombo, combo); store.set("stats", stats);
+    const xp = 10 + Math.min(20, (combo - 1) * 2);
+    gainXp(xp); sndGood();
+    fb.className = "feedback show good";
+    fb.innerHTML = "<b>⭕ 正解！ +" + xp + " XP</b>" + (combo >= 2 ? ' <span class="combo">🔥' + combo + "コンボ</span>" : "") + "<br>";
+  } else {
+    combo = 0; quizWrong.push(item); sndBad();
+    fb.className = "feedback show bad";
+    fb.innerHTML = "<b>❌ 残念… 正解は「" + escapeHtml(item.a) + "」</b><br>";
+  }
+  fb.append(document.createTextNode(item.exp || ""));
+  $("quizScore").textContent = quizScoreN;
+  $("quizCombo").textContent = combo >= 2 ? "🔥" + combo + "コンボ" : "";
+  setProgress("quizProgress", (quizIdx + 1) / quizDeck.length * 100);
+  $("quizNext").hidden = false;
+  $("quizNext").textContent = quizIdx + 1 >= quizDeck.length ? "結果を見る 🏆" : "次の問題 →";
+  $("quizNext").focus();
+}
+function showQuizResult() {
+  $("quizMain").hidden = true; $("quizResult").hidden = false;
+  $("resultScore").textContent = quizScoreN + " / " + quizDeck.length + " 問正解";
+  const r = quizDeck.length ? quizScoreN / quizDeck.length : 0;
+  $("resultMsg").textContent = r === 1 ? "全問正解！知識がきれいに結晶化しています ◆" :
+    r >= .7 ? "すばらしい！この調子です。" : r >= .4 ? "いい感じ。間違えた問題を復習しましょう。" : "まずはフラッシュカードで覚えてから再挑戦！";
+  $("reviewBox").innerHTML = quizWrong.length
+    ? "<h3>📝 復習リスト</h3><ul>" + quizWrong.map((w) => "<li><b>" + escapeHtml(w.q) + "</b><br>答え: " + escapeHtml(w.a) + (w.exp ? " — " + escapeHtml(w.exp) : "") + "</li>").join("") + "</ul>"
+    : "<p>間違えた問題はありません 🎉</p>";
+  beep(784, .15, "triangle", .06); beep(1046, .2, "triangle", .06, .14);
+}
+$("quizNext").addEventListener("click", () => { quizIdx++; renderQuiz(); });
+$("quizRestart").addEventListener("click", quizReset);
+$("quizAgain").addEventListener("click", quizReset);
+
+/* ===== 入力クイズ ===== */
+let typeDeck = [], typeIdx = 0, typeScoreN = 0, typeLocked = false, hintLevel = 0;
+function typeReset() {
+  typeDeck = shuffle(pool()).slice(0, 10);
+  typeIdx = 0; typeScoreN = 0; renderTyping();
+}
+function renderTyping() {
+  const item = typeDeck[typeIdx];
+  typeLocked = false; hintLevel = 0;
+  $("typeFeedback").className = "feedback"; $("typeFeedback").innerHTML = "";
+  $("typeHintBox").textContent = ""; $("typeNext").hidden = true;
+  $("typeInput").value = ""; $("typeInput").disabled = false;
+  $("typeScore").textContent = typeScoreN;
+  if (!item) {
+    $("typeQ").textContent = "終了！ " + typeScoreN + " 問正解でした 🎉";
+    $("typeCat").textContent = ""; $("typePos").textContent = "";
+    setProgress("typeProgress", 100); $("typeInput").disabled = true; return;
+  }
+  $("typePos").textContent = (typeIdx + 1) + " / " + typeDeck.length + " 問目";
+  setProgress("typeProgress", typeIdx / typeDeck.length * 100);
+  $("typeCat").textContent = item.custom ? "マイカード・" + (item.subCat || "") : item.cat;
+  $("typeQ").textContent = item.q;
+}
+const normalize = (s) => s.trim().toLowerCase().replace(/[\s　]/g, "").replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+function checkTyping(reveal) {
+  if (typeLocked) return;
+  const item = typeDeck[typeIdx]; if (!item) return;
+  const correct = !reveal && normalize($("typeInput").value) === normalize(item.a);
+  typeLocked = true; $("typeInput").disabled = true;
+  recordAnswer(correct);
+  const fb = $("typeFeedback");
+  if (correct) {
+    typeScoreN++; gainXp(15); sndGood();
+    fb.className = "feedback show good";
+    fb.innerHTML = "<b>⭕ 正解！ +15 XP</b><br>";
+  } else {
+    sndBad();
+    fb.className = "feedback show bad";
+    fb.innerHTML = "<b>" + (reveal ? "答えは" : "❌ 残念… 正解は") + "「" + escapeHtml(item.a) + "」</b><br>";
+  }
+  fb.append(document.createTextNode(item.exp || ""));
+  $("typeScore").textContent = typeScoreN;
+  setProgress("typeProgress", (typeIdx + 1) / typeDeck.length * 100);
+  $("typeNext").hidden = false;
+  $("typeNext").textContent = typeIdx + 1 >= typeDeck.length ? "結果を見る" : "次の問題 →";
+  $("typeNext").focus();
+}
+$("typeCheck").addEventListener("click", () => checkTyping(false));
+$("typeSkip").addEventListener("click", () => checkTyping(true));
+$("typeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") checkTyping(false); });
+$("typeHint").addEventListener("click", () => {
+  const item = typeDeck[typeIdx]; if (!item) return;
+  hintLevel++;
+  $("typeHintBox").textContent = hintLevel === 1
+    ? "💡 ヒント: " + (item.hint || "答えは " + [...item.a].length + " 文字")
+    : "💡 最初の文字は「" + [...item.a][0] + "」、全部で " + [...item.a].length + " 文字です";
+  beep(880, .07, "sine", .035);
+});
+$("typeNext").addEventListener("click", () => { typeIdx++; renderTyping(); if (typeDeck[typeIdx]) $("typeInput").focus(); });
+$("typeRestart").addEventListener("click", typeReset);
+
+/* ===== マイカード ===== */
+function renderCustom() {
+  $("customCount").textContent = custom.length;
+  $("customEmpty").hidden = custom.length > 0;
+  const ul = $("customList"); ul.innerHTML = "";
+  custom.forEach((c, i) => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.innerHTML = '<span class="chip"></span> <b></b> → ';
+    span.querySelector(".chip").textContent = c.cat;
+    span.querySelector("b").textContent = c.q;
+    span.append(document.createTextNode(c.a));
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "ghost del"; del.textContent = "削除";
+    del.setAttribute("aria-label", "カード「" + c.q + "」を削除");
+    del.addEventListener("click", () => {
+      custom.splice(i, 1); store.set("custom", custom);
+      renderCustom(); refreshDecks(); renderStats(); toast("🗑️ 削除しました");
+    });
+    li.append(span, del); ul.appendChild(li);
+  });
+}
+$("addForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  custom.push({ q: $("addQ").value.trim(), a: $("addA").value.trim(), cat: $("addCat").value, exp: $("addExp").value.trim() });
+  store.set("custom", custom);
+  e.target.reset(); renderCustom(); refreshDecks(); renderStats();
+  toast("◆ カードを追加しました！"); sndGood();
+});
+
+/* ===== タイマー ===== */
+const FOCUS = 25 * 60, BREAK = 5 * 60;
+let timerSec = FOCUS, timerTotal = FOCUS, timerRunning = false, timerIsBreak = false, timerSets = 0, timerInt = null;
+function renderTimer() {
+  const m = String(Math.floor(timerSec / 60)).padStart(2, "0"), s = String(timerSec % 60).padStart(2, "0");
+  $("timerTime").textContent = m + ":" + s;
+  $("timerMode").textContent = timerIsBreak ? "☕ 休憩タイム" : "🎯 集中タイム";
+  $("timerSets").textContent = "完了セット: " + timerSets;
+  $("timerFill").style.width = (timerTotal ? timerSec / timerTotal * 100 : 0) + "%";
+  $("timerToggle").textContent = timerRunning ? "⏸ 一時停止" : "▶ スタート";
+  document.title = (timerRunning ? m + ":" + s + " " : "") + "Study Salt — スタディソルト";
+}
+function timerDone() {
+  timerRunning = false; clearInterval(timerInt);
+  [880, 1108, 1318].forEach((f, i) => beep(f, .35, "triangle", .07, i * .28));
+  if (!timerIsBreak) {
+    timerSets++; gainXp(30);
+    toast("🍅 集中完了！ +30 XP。5分休憩しましょう");
+    timerIsBreak = true; timerSec = timerTotal = BREAK;
+  } else {
+    toast("☕ 休憩終了！次の集中をはじめましょう");
+    timerIsBreak = false; timerSec = timerTotal = FOCUS;
+  }
+  renderTimer();
+}
+$("timerToggle").addEventListener("click", () => {
+  timerRunning = !timerRunning;
+  clearInterval(timerInt);
+  if (timerRunning) {
+    timerInt = setInterval(() => { timerSec--; if (timerSec <= 0) { timerSec = 0; renderTimer(); timerDone(); } else renderTimer(); }, 1000);
+  }
+  renderTimer();
+});
+$("timerReset").addEventListener("click", () => {
+  timerRunning = false; clearInterval(timerInt);
+  timerIsBreak = false; timerSec = timerTotal = FOCUS; renderTimer();
+});
+$("timerSkip").addEventListener("click", () => {
+  timerRunning = false; clearInterval(timerInt);
+  timerIsBreak = !timerIsBreak;
+  timerSec = timerTotal = timerIsBreak ? BREAK : FOCUS; renderTimer();
+});
+
+/* ===== モード・カテゴリ・テーマ・音 ===== */
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll("nav.modes button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
+  ["flash", "quiz", "typing", "add", "timer", "stats"].forEach((x) => { $("panel-" + x).hidden = x !== m; });
+  if (m === "stats") renderStats();
+  if (m === "typing" && typeDeck[typeIdx]) $("typeInput").focus();
+}
+document.querySelectorAll("nav.modes button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+function refreshDecks() { flashReset(false); quizReset(); typeReset(); }
+$("catSel").addEventListener("change", () => { refreshDecks(); toast("カテゴリ: " + $("catSel").selectedOptions[0].textContent); });
+
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("themeBtn").textContent = t === "dark" ? "☀️ ライト" : "🌙 ダーク";
+  store.set("theme", t);
+}
+applyTheme(store.get("theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("themeBtn").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+function applySound() {
+  $("soundBtn").textContent = soundOn ? "🔊 音: オン" : "🔇 音: オフ";
+  $("soundBtn").setAttribute("aria-pressed", String(soundOn));
+  store.set("sound", soundOn);
+}
+applySound();
+$("soundBtn").addEventListener("click", () => { soundOn = !soundOn; applySound(); if (soundOn) beep(660, .08, "triangle", .05); });
+
+/* ===== キーボード ===== */
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return;
+  if (tag === "button" && (e.key === "Enter" || e.key === " ")) return; // ボタンの標準動作に任せる（二重発火防止）
+  if (mode === "flash") {
+    if (e.key === " ") { e.preventDefault(); flipFlash(); }
+    else if (e.key === "ArrowRight") flashMove(1);
+    else if (e.key === "ArrowLeft") flashMove(-1);
+  } else if (mode === "quiz") {
+    if (["1", "2", "3", "4"].includes(e.key) && !quizLocked) {
+      const b = $("quizChoices").children[Number(e.key) - 1];
+      if (b) answerQuiz(b, b.lastChild.textContent);
+    } else if (e.key === "Enter" && quizLocked && !$("quizNext").hidden) { quizIdx++; renderQuiz(); }
+  } else if (mode === "typing") {
+    if (e.key === "Enter" && typeLocked && !$("typeNext").hidden) { typeIdx++; renderTyping(); }
+  }
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ===== 初期化 ===== */
+renderStatus(); renderCustom(); refreshDecks(); renderTimer(); renderStats();
+})();
+</script>
+</body>
+</html>
