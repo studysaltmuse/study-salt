@@ -10,12 +10,12 @@
 <style>
 :root{
   --bg:#eef6fb; --bg2:#fdf6e3; --panel:#ffffff; --panel2:#f3f9fd; --text:#12303f; --muted:#55707f;
-  --accent:#0284c7; --accent2:#f59e0b; --ok:#059669; --ng:#e11d48; --border:#d5e6f0;
+  --accent:#0284c7; --accent-ink:#075985; --accent2:#f59e0b; --ok:#059669; --ng:#e11d48; --border:#d5e6f0;
   --shadow:0 18px 45px rgba(2,80,120,.14); --radius:20px;
 }
 html[data-theme="dark"]{
   --bg:#0b1622; --bg2:#171226; --panel:#122334; --panel2:#0f1e2e; --text:#eef7ff; --muted:#a7bfd0;
-  --accent:#38bdf8; --accent2:#fbbf24; --ok:#34d399; --ng:#fb7185; --border:#23405a;
+  --accent:#38bdf8; --accent-ink:#7dd3fc; --accent2:#fbbf24; --ok:#34d399; --ng:#fb7185; --border:#23405a;
   --shadow:0 18px 45px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box}
@@ -36,12 +36,12 @@ h1 .crystal{display:inline-block;color:var(--accent);animation:float 3.2s ease-i
 h1 .sub{display:block;font-size:14px;color:var(--muted);font-weight:700;letter-spacing:.1em;margin-top:7px}
 @keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(8deg)}}
 .head-actions{display:flex;gap:9px;flex-wrap:wrap}
-button{font:inherit;font-weight:800;border:0;border-radius:999px;cursor:pointer;padding:11px 18px;
+button{font:inherit;font-weight:800;border:0;border-radius:999px;cursor:pointer;padding:11px 18px;min-height:44px;touch-action:manipulation;
   background:linear-gradient(180deg,#fde68a,var(--accent2));color:#3a2a00;
   box-shadow:0 8px 22px rgba(245,158,11,.30);transition:transform .12s,filter .12s}
 button:hover{filter:brightness(1.05)} button:active{transform:translateY(1px) scale(.99)}
 button.ghost{background:var(--panel);color:var(--text);box-shadow:none;border:1px solid var(--border)}
-button.primary{background:linear-gradient(180deg,#7dd3fc,var(--accent));color:#fff;box-shadow:0 8px 22px rgba(2,132,199,.35)}
+button.primary{background:linear-gradient(180deg,#0369a1,#075985);color:#fff;box-shadow:0 8px 22px rgba(2,132,199,.35)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
   outline:3px solid var(--accent);outline-offset:2px}
@@ -56,8 +56,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 nav.modes{display:flex;gap:8px;flex-wrap:wrap}
 nav.modes button{background:var(--panel2);color:var(--muted);box-shadow:none;border:1px solid var(--border);padding:10px 15px}
-nav.modes button[aria-selected="true"]{background:linear-gradient(180deg,#7dd3fc,var(--accent));color:#fff;border-color:transparent}
-select,input[type="text"],textarea{font:inherit;color:var(--text);background:var(--panel2);
+nav.modes button[aria-selected="true"]{background:linear-gradient(180deg,#0369a1,#075985);color:#fff;border-color:transparent}
+select,input[type="text"],textarea{font:inherit;font-size:16px;min-height:44px;color:var(--text);background:var(--panel2);
   border:1px solid var(--border);border-radius:12px;padding:11px 13px;width:100%}
 label{font-weight:800;font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
 .panel[hidden]{display:none}
@@ -66,7 +66,7 @@ label{font-weight:800;font-size:13px;color:var(--muted);display:block;margin-bot
 .progress{height:12px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:12px 0}
 .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#7dd3fc);transition:width .4s ease}
 .meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-weight:700;font-size:14px}
-.chip{display:inline-block;background:rgba(14,165,233,.14);color:var(--accent);border:1px solid rgba(14,165,233,.35);
+.chip{display:inline-block;background:rgba(14,165,233,.14);color:var(--accent-ink);border:1px solid rgba(14,165,233,.35);
   border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900}
 /* flashcard */
 .flash-scene{perspective:1200px;margin:16px 0}
@@ -76,7 +76,7 @@ label{font-weight:800;font-size:13px;color:var(--muted);display:block;margin-bot
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px;overflow:hidden}
 .face.front{background:linear-gradient(150deg,#e0f2fe,#fff7ed);border:2px solid #bae6fd;color:#12303f}
 html[data-theme="dark"] .face.front{background:linear-gradient(150deg,#123650,#2b2110);border-color:#256b8f;color:#eef7ff}
-.face.back{background:linear-gradient(150deg,var(--accent),#0369a1);color:#fff;transform:rotateY(180deg)}
+.face.back{background:linear-gradient(150deg,#0369a1,#0c4a6e);color:#fff;transform:rotateY(180deg)}
 .face::after{content:"◆";position:absolute;right:16px;top:10px;font-size:44px;opacity:.16}
 .face .q{font-size:clamp(24px,5vw,38px);font-weight:900;line-height:1.35;white-space:pre-wrap}
 .face .a{font-size:clamp(26px,5.5vw,42px);font-weight:900;line-height:1.3}
@@ -85,8 +85,8 @@ html[data-theme="dark"] .face.front{background:linear-gradient(150deg,#123650,#2
 .face.back .tap{color:rgba(255,255,255,.8)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row.center{justify-content:center}.row.between{justify-content:space-between}
-.btn-ok{background:linear-gradient(180deg,#6ee7b7,var(--ok));color:#fff;box-shadow:0 8px 22px rgba(5,150,105,.3)}
-.btn-ng{background:linear-gradient(180deg,#fda4af,var(--ng));color:#fff;box-shadow:0 8px 22px rgba(225,29,72,.28)}
+.btn-ok{background:linear-gradient(180deg,#047857,#065f46);color:#fff;box-shadow:0 8px 22px rgba(5,150,105,.3)}
+.btn-ng{background:linear-gradient(180deg,#be123c,#9f1239);color:#fff;box-shadow:0 8px 22px rgba(225,29,72,.28)}
 /* quiz */
 .quiz-q{font-size:clamp(21px,4.4vw,30px);font-weight:900;line-height:1.45;margin:14px 0 18px;white-space:pre-wrap}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:11px}
@@ -119,11 +119,11 @@ html[data-theme="dark"] .face.front{background:linear-gradient(150deg,#123650,#2
 .custom-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px}
 .custom-list li{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--panel2);
   border:1px solid var(--border);border-radius:14px;padding:12px 14px;line-height:1.55}
-.custom-list .del{padding:7px 13px;font-size:13px}
+.custom-list .del{padding:7px 13px;font-size:13px;flex:none}
 /* timer */
 .timer-face{text-align:center;padding:8px 0 4px}
 .timer-time{font-size:clamp(58px,14vw,96px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:.02em}
-.timer-mode{font-weight:900;color:var(--accent);letter-spacing:.14em}
+.timer-mode{font-weight:900;color:var(--accent-ink);letter-spacing:.14em}
 .timer-ring{height:14px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:18px 0}
 .timer-ring>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s linear}
 /* stats */
@@ -153,11 +153,11 @@ kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:
 .goal-main p{margin:0 0 12px;color:var(--muted);line-height:1.65}
 .goal-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.goal-controls>div{min-width:170px}
 .speak-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
-button.speak{padding:8px 14px;font-size:14px;background:var(--panel2);color:var(--accent);border:1px solid var(--border);box-shadow:none}
+button.speak{padding:8px 14px;font-size:14px;background:var(--panel2);color:var(--accent-ink);border:1px solid var(--border);box-shadow:none}
 .search-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
 .search-list button{width:100%;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--border);box-shadow:none;border-radius:14px;padding:12px 14px;line-height:1.55}
 .search-list button:hover{border-color:var(--accent)}
-.search-list .ans{color:var(--accent);font-weight:900}
+.search-list .ans{color:var(--accent-ink);font-weight:900}
 .search-list .exp{color:var(--muted);font-weight:600;font-size:13px}
 /* matching */
 .match-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:16px 0}
@@ -185,7 +185,17 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
   0%{opacity:1;transform:translate3d(0,0,0) rotate(0)}
   100%{opacity:0;transform:translate3d(var(--drift,0px),105vh,0) rotate(var(--spin,720deg))}
 }
+.check-label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer;color:var(--text);font-size:14px}
+.check-label input{width:20px;height:20px;accent-color:#0369a1;flex:none}
 @media (max-width:640px){
+  body{padding:16px 10px 32px}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .toolbar>div{width:100%}
+  nav.modes button{flex:1 1 30%;padding:10px 8px}
+  .row>button{flex:1 1 auto}
+  .typing-row input{min-width:0}
+  .goal-controls>div{flex:1 1 140px;min-width:0}
+  .face{padding:20px 16px}
   .status{grid-template-columns:repeat(2,1fr)}
   .choices{grid-template-columns:1fr}
   .form-grid{grid-template-columns:1fr}
@@ -241,16 +251,16 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 <section class="card">
   <div class="toolbar">
     <nav class="modes" role="tablist" aria-label="学習モード">
-      <button type="button" role="tab" data-mode="flash" aria-selected="true">🃏 フラッシュカード</button>
-      <button type="button" role="tab" data-mode="quiz" aria-selected="false">🎯 4択クイズ</button>
-      <button type="button" role="tab" data-mode="typing" aria-selected="false">⌨️ 入力クイズ</button>
-      <button type="button" role="tab" data-mode="match" aria-selected="false">🧩 マッチング</button>
-      <button type="button" role="tab" data-mode="daily" aria-selected="false">📅 今日のチャレンジ</button>
-      <button type="button" role="tab" data-mode="weak" aria-selected="false">🩹 苦手復習 <span id="weakCountNav"></span></button>
-      <button type="button" role="tab" data-mode="search" aria-selected="false">🔍 カード検索</button>
-      <button type="button" role="tab" data-mode="add" aria-selected="false">➕ カード追加</button>
-      <button type="button" role="tab" data-mode="timer" aria-selected="false">🍅 タイマー</button>
-      <button type="button" role="tab" data-mode="stats" aria-selected="false">📊 統計</button>
+      <button type="button" role="tab" id="tab-flash" data-mode="flash" aria-controls="panel-flash" aria-selected="true" tabindex="0">🃏 フラッシュカード</button>
+      <button type="button" role="tab" id="tab-quiz" data-mode="quiz" aria-controls="panel-quiz" aria-selected="false" tabindex="-1">🎯 4択クイズ</button>
+      <button type="button" role="tab" id="tab-typing" data-mode="typing" aria-controls="panel-typing" aria-selected="false" tabindex="-1">⌨️ 入力クイズ</button>
+      <button type="button" role="tab" id="tab-match" data-mode="match" aria-controls="panel-match" aria-selected="false" tabindex="-1">🧩 マッチング</button>
+      <button type="button" role="tab" id="tab-daily" data-mode="daily" aria-controls="panel-daily" aria-selected="false" tabindex="-1">📅 今日のチャレンジ</button>
+      <button type="button" role="tab" id="tab-weak" data-mode="weak" aria-controls="panel-weak" aria-selected="false" tabindex="-1">🩹 苦手復習 <span id="weakCountNav"></span></button>
+      <button type="button" role="tab" id="tab-search" data-mode="search" aria-controls="panel-search" aria-selected="false" tabindex="-1">🔍 カード検索</button>
+      <button type="button" role="tab" id="tab-add" data-mode="add" aria-controls="panel-add" aria-selected="false" tabindex="-1">➕ カード追加</button>
+      <button type="button" role="tab" id="tab-timer" data-mode="timer" aria-controls="panel-timer" aria-selected="false" tabindex="-1">🍅 タイマー</button>
+      <button type="button" role="tab" id="tab-stats" data-mode="stats" aria-controls="panel-stats" aria-selected="false" tabindex="-1">📊 統計</button>
     </nav>
     <div style="min-width:170px">
       <label for="catSel">カテゴリ</label>
@@ -268,9 +278,9 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- フラッシュカード -->
-<section class="card panel" id="panel-flash" aria-label="フラッシュカード">
+<section class="card panel" id="panel-flash" role="tabpanel" aria-labelledby="tab-flash" tabindex="0" aria-label="フラッシュカード">
   <h2>🃏 フラッシュカード</h2>
-  <p class="desc">カードをクリック（または <kbd>Space</kbd>）でめくります。覚えたら「覚えた」、あやしければ「まだ」で仕分けましょう。<kbd>←</kbd><kbd>→</kbd> で移動できます。</p>
+  <p class="desc">カードをクリック（または <kbd>Space</kbd>）でめくります。覚えたら「覚えた」、あやしければ「まだ」で仕分けましょう。仕分けは保存され、次に開いたときも残ります。<kbd>←</kbd><kbd>→</kbd> で移動できます。</p>
   <div class="meta"><span id="flashPos"></span><span id="flashKnown"></span></div>
   <div class="progress" role="progressbar" aria-label="覚えた進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="flashProgress"><i></i></div>
   <div class="flash-scene">
@@ -289,11 +299,13 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
     <button type="button" class="btn-ok" id="flashGot">覚えた！</button>
     <button type="button" class="ghost" id="flashNext">次へ →</button>
     <button type="button" class="ghost" id="flashShuffle">🔀 シャッフル</button>
+    <label class="check-label" for="flashOnlyUnknown"><input type="checkbox" id="flashOnlyUnknown"> まだのカードだけ</label>
+    <button type="button" class="ghost" id="flashResetKnown">覚えた記録をリセット</button>
   </div>
 </section>
 
 <!-- 4択クイズ -->
-<section class="card panel" id="panel-quiz" aria-label="4択クイズ" hidden>
+<section class="card panel" id="panel-quiz" role="tabpanel" aria-labelledby="tab-quiz" tabindex="0" aria-label="4択クイズ" hidden>
   <h2>🎯 4択クイズ</h2>
   <p class="desc">正しい答えを選んでください。キー <kbd>1</kbd>〜<kbd>4</kbd> でも選べます。連続正解でコンボボーナスXP！</p>
   <div id="quizMain">
@@ -319,7 +331,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- 入力クイズ -->
-<section class="card panel" id="panel-typing" aria-label="入力クイズ" hidden>
+<section class="card panel" id="panel-typing" role="tabpanel" aria-labelledby="tab-typing" tabindex="0" aria-label="入力クイズ" hidden>
   <h2>⌨️ 入力クイズ</h2>
   <p class="desc">答えを入力して <kbd>Enter</kbd>。思い出して書く（想起練習）のが一番定着します。困ったらヒントをどうぞ。</p>
   <div class="meta"><span id="typePos"></span><span>正解 <b id="typeScore">0</b></span></div>
@@ -342,7 +354,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- マッチング -->
-<section class="card panel" id="panel-match" aria-label="マッチングゲーム" hidden>
+<section class="card panel" id="panel-match" role="tabpanel" aria-labelledby="tab-match" tabindex="0" aria-label="マッチングゲーム" hidden>
   <h2>🧩 マッチングゲーム</h2>
   <p class="desc">問題カードと答えカードのペアを6組当てましょう。カテゴリ連動です。少ない手数・速いクリアほどXPボーナス！</p>
   <div class="meta"><span>⏱ <b id="matchTime">0:00</b></span><span>手数 <b id="matchMoves">0</b></span><span>ペア <b id="matchPairs">0 / 6</b></span></div>
@@ -353,7 +365,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- 今日のチャレンジ -->
-<section class="card panel" id="panel-daily" aria-label="今日のチャレンジ" hidden>
+<section class="card panel" id="panel-daily" role="tabpanel" aria-labelledby="tab-daily" tabindex="0" aria-label="今日のチャレンジ" hidden>
   <h2>📅 今日のチャレンジ</h2>
   <p class="desc">日付シードで、今日はみんな同じ5問。毎日0時に新しい問題になります。初回完了でボーナスXP！</p>
   <div class="done-banner" id="dailyStatus" role="status"></div>
@@ -371,7 +383,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- 苦手復習 -->
-<section class="card panel" id="panel-weak" aria-label="苦手復習" hidden>
+<section class="card panel" id="panel-weak" role="tabpanel" aria-labelledby="tab-weak" tabindex="0" aria-label="苦手復習" hidden>
   <h2>🩹 苦手復習</h2>
   <p class="desc">クイズ・入力クイズ・今日のチャレンジで間違えた問題がここに集まります。正解すると苦手リストから外れます。</p>
   <div id="weakHome">
@@ -398,7 +410,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- カード検索 -->
-<section class="card panel" id="panel-search" aria-label="カード検索" hidden>
+<section class="card panel" id="panel-search" role="tabpanel" aria-labelledby="tab-search" tabindex="0" aria-label="カード検索" hidden>
   <h2>🔍 カード検索</h2>
   <p class="desc">標準カード（80問）とマイカードを、問題・答え・解説・カテゴリからキーワード検索できます。結果をクリックするとフラッシュカードでそのカードを開きます。</p>
   <label for="searchInput">キーワード</label>
@@ -408,7 +420,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- カード追加 -->
-<section class="card panel" id="panel-add" aria-label="カード追加" hidden>
+<section class="card panel" id="panel-add" role="tabpanel" aria-labelledby="tab-add" tabindex="0" aria-label="カード追加" hidden>
   <h2>➕ マイカードを追加</h2>
   <p class="desc">自分で作った問題はブラウザに保存され、フラッシュカード・クイズ・入力クイズの「マイカード」カテゴリで使えます。</p>
   <form id="addForm">
@@ -440,7 +452,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- タイマー -->
-<section class="card panel" id="panel-timer" aria-label="学習タイマー" hidden>
+<section class="card panel" id="panel-timer" role="tabpanel" aria-labelledby="tab-timer" tabindex="0" aria-label="学習タイマー" hidden>
   <h2>🍅 ポモドーロタイマー</h2>
   <p class="desc">集中時間を選んで、終わったら5分休憩。タブを切り替えても、ページを再読み込みしても、終了時刻から残り時間を復元します。</p>
   <div class="timer-face">
@@ -465,7 +477,7 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 </section>
 
 <!-- 統計 -->
-<section class="card panel" id="panel-stats" aria-label="学習統計" hidden>
+<section class="card panel" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" tabindex="0" aria-label="学習統計" hidden>
   <h2>📊 学習ログと統計</h2>
   <p class="desc" id="statsSummary"></p>
   <h3>直近7日の回答数</h3>
@@ -847,25 +859,34 @@ function renderStats() {
 }
 
 /* ===== フラッシュカード ===== */
-let flashDeck = [], flashIdx = 0, flashFlipped = false, knownSet = new Set(), xpGivenSet = new Set();
+let flashDeck = [], flashIdx = 0, flashFlipped = false, xpGivenSet = new Set();
+const knownKey = (card) => card.q + "\u0000" + card.a;
+let knownSet = new Set((Array.isArray(store.get("known", [])) ? store.get("known", []) : []).filter((k) => typeof k === "string"));
+function saveKnown() { store.set("known", [...knownSet]); }
 function flashReset(shuffled) {
-  flashDeck = pool(); if (shuffled) flashDeck = shuffle(flashDeck);
-  flashIdx = 0; knownSet = new Set(); renderFlash();
+  flashDeck = pool();
+  if ($("flashOnlyUnknown").checked) flashDeck = flashDeck.filter((c) => !knownSet.has(knownKey(c)));
+  if (shuffled) flashDeck = shuffle(flashDeck);
+  flashIdx = 0; renderFlash();
 }
 function renderFlash() {
   const card = flashDeck[flashIdx];
   flashFlipped = false; $("flashCard").classList.remove("flipped");
   if (!card) {
     $("flashQ").textContent = "カードがありません"; $("flashA").textContent = "—";
-    $("flashExp").textContent = "「カード追加」からマイカードを作ってみましょう。";
+    $("flashExp").textContent = $("flashOnlyUnknown").checked
+      ? "このカテゴリは全部「覚えた」です 🎉 チェックを外すと復習できます。"
+      : "「カード追加」からマイカードを作ってみましょう。";
     $("flashCat").textContent = ""; $("flashPos").textContent = "0 / 0"; $("flashKnown").textContent = "";
     setProgress("flashProgress", 0); return;
   }
   $("flashCat").textContent = card.custom ? "マイカード・" + (card.subCat || "") : card.cat;
   $("flashQ").textContent = card.q; $("flashA").textContent = card.a; $("flashExp").textContent = card.exp || "";
   $("flashPos").textContent = (flashIdx + 1) + " / " + flashDeck.length + " 枚目";
-  $("flashKnown").textContent = "覚えた " + knownSet.size + " / " + flashDeck.length + " 枚";
-  setProgress("flashProgress", flashDeck.length ? knownSet.size / flashDeck.length * 100 : 0);
+  const knownInDeck = flashDeck.filter((c) => knownSet.has(knownKey(c))).length;
+  $("flashKnown").textContent = "覚えた " + knownInDeck + " / " + flashDeck.length + " 枚" +
+    (knownSet.has(knownKey(card)) ? " ・このカードは覚えた ✓" : "");
+  setProgress("flashProgress", flashDeck.length ? knownInDeck / flashDeck.length * 100 : 0);
 }
 function setProgress(id, pct) {
   const el = $(id); el.querySelector("i").style.width = pct + "%"; el.setAttribute("aria-valuenow", Math.round(pct));
@@ -886,13 +907,22 @@ $("flashNext").addEventListener("click", () => flashMove(1));
 $("flashShuffle").addEventListener("click", () => { flashReset(true); toast("🔀 シャッフルしました"); });
 $("flashGot").addEventListener("click", () => {
   const card = flashDeck[flashIdx]; if (!card) return;
-  knownSet.add(card.id);
-  if (!xpGivenSet.has(card.id)) { xpGivenSet.add(card.id); gainXp(2); }
+  const wasKnown = knownSet.has(knownKey(card));
+  knownSet.add(knownKey(card)); saveKnown();
+  if (!wasKnown && !xpGivenSet.has(knownKey(card))) { xpGivenSet.add(knownKey(card)); gainXp(2); }
   sndGood();
-  if (knownSet.size === flashDeck.length) toast("🎉 全カード「覚えた」！すごい！");
+  if (flashDeck.every((c) => knownSet.has(knownKey(c)))) toast("🎉 全カード「覚えた」！すごい！");
   flashMove(1);
 });
-$("flashStill").addEventListener("click", () => { const c = flashDeck[flashIdx]; if (c) knownSet.delete(c.id); flashMove(1); });
+$("flashStill").addEventListener("click", () => { const c = flashDeck[flashIdx]; if (c) { knownSet.delete(knownKey(c)); saveKnown(); } flashMove(1); });
+$("flashOnlyUnknown").addEventListener("change", () => {
+  flashReset(false);
+  toast($("flashOnlyUnknown").checked ? "まだのカードだけ表示します（" + flashDeck.length + "枚）" : "全カードを表示します");
+});
+$("flashResetKnown").addEventListener("click", () => {
+  if (!knownSet.size) { toast("覚えた記録はまだありません"); return; }
+  knownSet.clear(); saveKnown(); flashReset(false); toast("覚えた記録をリセットしました");
+});
 
 /* ===== 4択クイズ ===== */
 let quizDeck = [], quizIdx = 0, quizScoreN = 0, combo = 0, quizWrong = [], quizLocked = false;
@@ -1469,7 +1499,7 @@ else if (timerRunning) startTimerInterval();
 /* ===== モード・カテゴリ・テーマ・音 ===== */
 function setMode(m) {
   mode = m; stopSpeak();
-  document.querySelectorAll("nav.modes button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
+  document.querySelectorAll("nav.modes button").forEach((b) => { const on = b.dataset.mode === m; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
   ["flash", "quiz", "typing", "match", "daily", "weak", "search", "add", "timer", "stats"].forEach((x) => { $("panel-" + x).hidden = x !== m; });
   if (m === "stats") renderStats();
   if (m === "daily") renderDailyStatus();
@@ -1478,6 +1508,17 @@ function setMode(m) {
   if (m === "search") { renderSearch(); $("searchInput").focus(); }
 }
 document.querySelectorAll("nav.modes button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+document.querySelector("nav.modes").addEventListener("keydown", (e) => {
+  const tabs = [...document.querySelectorAll("nav.modes button")];
+  const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  let j = null;
+  if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+  else if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+  else if (e.key === "Home") j = 0;
+  else if (e.key === "End") j = tabs.length - 1;
+  if (j === null) return;
+  e.preventDefault(); setMode(tabs[j].dataset.mode); tabs[j].focus();
+});
 function refreshDecks() { flashReset(false); quizReset(); typeReset(); matchReset(); }
 $("catSel").addEventListener("change", () => { refreshDecks(); toast("カテゴリ: " + $("catSel").selectedOptions[0].textContent); });
 
@@ -1542,6 +1583,7 @@ function renderSearch() {
   });
 }
 function jumpToCard(card) {
+  $("flashOnlyUnknown").checked = false;
   flashDeck = allCards();
   const idx = flashDeck.findIndex((c) => c.q === card.q && c.a === card.a && c.cat === card.cat);
   flashIdx = idx >= 0 ? idx : 0;
