@@ -486,10 +486,43 @@ input[type="file"]{font:inherit;color:var(--muted);max-width:100%}
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id);
+let saveWarnedAt = 0;
 const store = {
   get(k, d) { try { const v = localStorage.getItem("studysalt-" + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
-  set(k, v) { try { localStorage.setItem("studysalt-" + k, JSON.stringify(v)); } catch (_) {} },
+  set(k, v) {
+    try { localStorage.setItem("studysalt-" + k, JSON.stringify(v)); return true; }
+    catch (_) {
+      const now = Date.now();
+      if (now - saveWarnedAt > 10000) {
+        saveWarnedAt = now;
+        const el = $("toast");
+        if (el) { el.textContent = "⚠️ 保存に失敗しました（ブラウザの保存容量やプライベートモードを確認してください）"; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 4000); }
+      }
+      return false;
+    }
+  },
 };
+/* 保存JSONの型検証（壊れたデータで起動不能にならないように） */
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const numOr0 = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+const strOr = (v, d = "") => (typeof v === "string" ? v : d);
+function sanitizeCustom(v) {
+  return Array.isArray(v) ? v.filter((c) => isObj(c) && strOr(c.q).trim() && strOr(c.a).trim())
+    .map((c) => ({ q: c.q.trim(), a: c.a.trim(), cat: strOr(c.cat).trim() || "その他", exp: strOr(c.exp) })) : [];
+}
+function sanitizeStats(v) {
+  const src = isObj(v) ? v : {}, log = {};
+  if (isObj(src.log)) for (const [k, e] of Object.entries(src.log))
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k) && isObj(e)) log[k] = { answered: numOr0(e.answered), correct: numOr0(e.correct) };
+  return { ...src, xp: numOr0(src.xp), totalAnswered: numOr0(src.totalAnswered), totalCorrect: numOr0(src.totalCorrect),
+    bestCombo: numOr0(src.bestCombo), dailyDone: numOr0(src.dailyDone), log };
+}
+function sanitizeWeak(v) {
+  return Array.isArray(v) ? v.filter((w) => isObj(w) && strOr(w.q).trim() && strOr(w.a).trim())
+    .map((w) => ({ id: strOr(w.id) || w.q, cat: strOr(w.cat) || "その他", subCat: strOr(w.subCat), q: w.q, a: w.a,
+      choices: Array.isArray(w.choices) ? w.choices.filter((c) => typeof c === "string") : null,
+      exp: strOr(w.exp), hint: strOr(w.hint), custom: !!w.custom, streak: Math.min(1, numOr0(w.streak)) })) : [];
+}
 
 /* ===== 問題データ: [問題, 答え, [選択肢4つ], 解説, ヒント] ===== */
 const RAW = {
@@ -590,9 +623,9 @@ for (const [cat, rows] of Object.entries(RAW)) {
 }
 
 /* ===== 状態 ===== */
-let custom = store.get("custom", []);
-let stats = store.get("stats", { xp: 0, totalAnswered: 0, totalCorrect: 0, bestCombo: 0, log: {} });
-let soundOn = store.get("sound", true);
+let custom = sanitizeCustom(store.get("custom", []));
+let stats = sanitizeStats(store.get("stats", null));
+let soundOn = store.get("sound", true) !== false;
 let mode = "flash";
 const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const todayKey = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -690,30 +723,34 @@ function confetti(n = 90) {
 }
 
 /* ===== 苦手リスト ===== */
-let weak = store.get("weak", []);
+let weak = sanitizeWeak(store.get("weak", []));
 const weakKey = (item) => item.q + "\u0000" + item.a;
 function saveWeak() { store.set("weak", weak); renderWeakHome(); }
 function markWeak(item, correct) {
-  if (!item) return;
+  if (!item) return null;
   const k = weakKey(item);
+  const entry = weak.find((w) => weakKey(w) === k);
   if (correct) {
-    if (weak.some((w) => weakKey(w) === k)) { weak = weak.filter((w) => weakKey(w) !== k); saveWeak(); }
-  } else if (!weak.some((w) => weakKey(w) === k)) {
-    weak.push({ id: item.id, cat: item.cat, subCat: item.subCat || "", q: item.q, a: item.a,
-      choices: item.choices || null, exp: item.exp || "", hint: item.hint || "", custom: !!item.custom });
-    saveWeak();
+    if (!entry) return null;
+    entry.streak = (entry.streak || 0) + 1;
+    if (entry.streak >= 2) { weak = weak.filter((w) => weakKey(w) !== k); saveWeak(); return "graduated"; }
+    saveWeak(); return "streak";
   }
+  if (entry) { if (entry.streak) { entry.streak = 0; saveWeak(); } return "kept"; }
+  weak.push({ id: item.id, cat: item.cat, subCat: item.subCat || "", q: item.q, a: item.a,
+    choices: item.choices || null, exp: item.exp || "", hint: item.hint || "", custom: !!item.custom, streak: 0 });
+  saveWeak(); return "added";
 }
 function renderWeakHome() {
   const n = weak.length;
   $("weakCountNav").textContent = n ? "(" + n + ")" : "";
   $("weakSummary").textContent = n
-    ? "苦手が " + n + " 問あります。1問ずつ克服していきましょう。"
+    ? "苦手が " + n + " 問あります。2回連続で正解すると卒業です。1問ずつ克服していきましょう。"
     : "苦手はまだありません 🎉 クイズで間違えると、ここに自動で集まります。";
   $("weakStart").disabled = n === 0;
   $("weakClear").disabled = n === 0;
   $("weakList").innerHTML = weak.map((w) =>
-    '<li><span class="chip">' + escapeHtml(w.custom ? "マイカード" : w.cat) + "</span> <b>" + escapeHtml(w.q) + "</b><br>答え: " + escapeHtml(w.a) + "</li>").join("");
+    '<li><span class="chip">' + escapeHtml(w.custom ? "マイカード" : w.cat) + "</span> <b>" + escapeHtml(w.q) + "</b><br>答え: " + escapeHtml(w.a) + (w.streak ? "（連続正解 " + w.streak + " / 2）" : "") + "</li>").join("");
 }
 
 /* ===== XP・統計・バッジ ===== */
@@ -1021,7 +1058,9 @@ function renderCustom() {
 }
 $("addForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  custom.push({ q: $("addQ").value.trim(), a: $("addA").value.trim(), cat: $("addCat").value, exp: $("addExp").value.trim() });
+  const q = $("addQ").value.trim(), a = $("addA").value.trim();
+  if (!q || !a) { toast("⚠️ 問題と答えの両方を入力してください"); (!q ? $("addQ") : $("addA")).focus(); return; }
+  custom.push({ q, a, cat: $("addCat").value, exp: $("addExp").value.trim() });
   store.set("custom", custom);
   e.target.reset(); renderCustom(); refreshDecks(); renderStats();
   toast("◆ カードを追加しました！"); sndGood();
@@ -1126,6 +1165,10 @@ function dailyDeckFor(dateStr) {
   return seededShuffle(all, rng).slice(0, 5).map((item) => ({ item, choices: choicesFor(item, rng) }));
 }
 let dailyDeck = [], dailyIdx = 0, dailyScoreN = 0, dailyLocked = false, dailyFirstTry = true;
+function dailyAwardedKeys() {
+  const r = store.get("dailyAwarded", null);
+  return isObj(r) && r.date === todayKey() && Array.isArray(r.keys) ? r.keys.filter((k) => typeof k === "string") : [];
+}
 function renderDailyStatus() {
   const rec = store.get("daily", null);
   const done = rec && rec.date === todayKey();
@@ -1175,9 +1218,13 @@ function answerDaily(btn, chosen) {
   recordAnswer(correct); markWeak(item, correct);
   const fb = $("dailyFeedback");
   if (correct) {
-    dailyScoreN++; if (dailyFirstTry) gainXp(10); sndGood();
+    dailyScoreN++;
+    const awarded = dailyAwardedKeys(), key = weakKey(item);
+    const canAward = dailyFirstTry && !awarded.includes(key);
+    if (canAward) { awarded.push(key); store.set("dailyAwarded", { date: todayKey(), keys: awarded }); gainXp(10); }
+    sndGood();
     fb.className = "feedback show good";
-    fb.innerHTML = "<b>⭕ 正解！" + (dailyFirstTry ? " +10 XP" : "") + "</b><br>";
+    fb.innerHTML = "<b>⭕ 正解！" + (canAward ? " +10 XP" : dailyFirstTry ? "（この問題のXPは取得済み）" : "") + "</b><br>";
   } else {
     sndBad();
     fb.className = "feedback show bad";
@@ -1250,12 +1297,15 @@ function answerWeak(btn, chosen) {
     if (b.lastChild.textContent === item.a) b.classList.add("correct");
     else if (b === btn) b.classList.add("wrong");
   });
-  recordAnswer(correct); markWeak(item, correct);
+  recordAnswer(correct);
+  const weakResult = markWeak(item, correct);
   const fb = $("weakFeedback");
   if (correct) {
     weakScoreN++; gainXp(12); sndGood();
     fb.className = "feedback show good";
-    fb.innerHTML = "<b>⭕ 克服！ +12 XP</b> 苦手リストから外れました。<br>";
+    fb.innerHTML = weakResult === "graduated"
+      ? "<b>⭕ 克服！ +12 XP</b> 2回連続正解で苦手リストから卒業しました。<br>"
+      : "<b>⭕ 正解！ +12 XP</b> あと1回連続で正解すると卒業です。<br>";
   } else {
     sndBad();
     fb.className = "feedback show bad";
